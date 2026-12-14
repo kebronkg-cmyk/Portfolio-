@@ -1795,7 +1795,7 @@ body.has-pick {
     font-size: 13px;
     line-height: 1.4;
   }
-  .js-sectors .step-item p:last-child {
+  .js-sectors .step-item > p:nth-of-type(2) {
     display: none; /* five on one phone screen: name and promise only */
   }
   .bigword {
@@ -1803,7 +1803,62 @@ body.has-pick {
   }
 }
 @media (max-width: 860px) and (max-height: 700px) {
-  .js-process .step-item p:last-child {
+  .js-process .step-item > p:nth-of-type(2) {
     display: none;
+  }
+}
+
+/* process: details on request, express as its own row */
+.steps__grid .step-item > p:nth-of-type(2) {
+  font-size: clamp(13px, 0.95vw, 15px);
+  line-height: 1.45;
+  color: var(--muted);
+}
+.js-process .step-item--extra {
+  grid-column: 1 / -1;
+  box-shadow: inset 3px 0 0 var(--green);
+}
+.step-more {
+  margin-top: 10px;
+}
+.step-more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--green);
+  pointer-events: auto;
+}
+.step-more summary::-webkit-details-marker {
+  display: none;
+}
+.step-more summary::after {
+  content: '+';
+  transition: transform 0.3s var(--ease);
+}
+.step-more[open] summary::after {
+  transform: rotate(45deg);
+}
+.steps__grid .step-more p {
+  margin-top: 8px;
+  font-size: clamp(13px, 0.95vw, 15px);
+  line-height: 1.45;
+  color: var(--pale);
+  animation: rise 0.45s var(--ease) both;
+}
+.steps__grid {
+  pointer-events: auto;
+}
+@media (max-width: 860px) {
+  .steps__grid .step-item > p:nth-of-type(2) {
+    font-size: 13px;
+  }
+  .js-process .step-item h3 {
+    font-size: 17px;
   }
 }

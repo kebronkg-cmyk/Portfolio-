@@ -53,14 +53,18 @@ export function applyLang(lang) {
     .join('');
 
   // all items of a topic on one screen; they come in together (staggered by --i) and stay
-  const items = (label, list, text) =>
+  const more = (s) => (s.more ? `<details class="step-more"><summary>${esc(c.readMore)}</summary><p>${esc(s.more)}</p></details>` : '');
+  const items = (label, list, text, extra) =>
     `<div class="steps__grid">` +
     list
       .map(
         (s, i) =>
-          `<article class="step-item" data-index="${i}" style="--i:${i}"><p class="label"><b>${pad(i + 1)}</b> — ${esc(label(s))}</p><h3>${esc(s.title)}</h3><p>${esc(text(s))}</p></article>`,
+          `<article class="step-item" data-index="${i}" style="--i:${i}"><p class="label"><b>${pad(i + 1)}</b> — ${esc(label(s))}</p><h3>${esc(s.title)}</h3><p>${esc(text(s))}</p>${more(s)}</article>`,
       )
       .join('') +
+    (extra
+      ? `<article class="step-item step-item--extra" style="--i:${list.length}"><p class="label"><b>+</b> — ${esc(extra.label)}</p><h3>${esc(extra.title)}</h3><p>${esc(extra.text)}</p>${more(extra)}</article>`
+      : '') +
     `</div>`;
   const fill = (sel, html) => {
     const root = $(sel);
@@ -68,7 +72,7 @@ export function applyLang(lang) {
     root.insertAdjacentHTML('beforeend', html);
   };
   fill('.js-sectors', items((s) => s.name, c.sectors, (s) => s.text));
-  fill('.js-process', items(() => c.processLabel, c.process, (s) => s.text));
+  fill('.js-process', items(() => c.processLabel, c.process, (s) => s.text, c.express));
 
   $('.js-contact-title').textContent = c.contactTitle.join(' ');
 

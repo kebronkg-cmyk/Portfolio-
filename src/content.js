@@ -64,10 +64,33 @@ export const copy = {
 
     processLabel: 'Ablauf',
     process: [
-      { word: '01', title: 'Kennenlernen', text: 'Ein kurzes Gespräch: Was soll die Seite erreichen, für wen, in welchem Rahmen?' },
-      { word: '02', title: 'Entwurf', text: 'Du siehst früh eine klickbare Richtung und redest mit, bevor etwas fertig ist.' },
-      { word: '03', title: 'Launch', text: 'Die Seite geht online: schnell, mobil sauber, bereit für Anfragen. Ich bleibe ansprechbar.' },
+      {
+        word: '01',
+        title: 'Kennenlernen',
+        text: 'Wir klären, was die Seite erreichen soll, für wen und in welchem Rahmen.',
+        more: 'So, wie es dir lieber ist: ein kurzer Call von 15–20 Minuten oder ganz in Ruhe per E-Mail. Danach bekommst du ein klares Angebot mit Preis und Zeitplan.',
+      },
+      {
+        word: '02',
+        title: 'Entwurf',
+        text: 'Wir besprechen Idee, Design, Farben und deine Vision. Du siehst früh, wohin es geht.',
+        more: 'Du bekommst einen ersten Entwurf zum Durchklicken. Zwei Korrekturschleifen sind inklusive: Jeder Input fließt ein, bis das Ergebnis sitzt.',
+      },
+      {
+        word: '03',
+        title: 'Launch',
+        text: 'Ich kümmere mich um Domain und Hosting. Deine Seite ist sehr zeitnah online.',
+        more: 'Schnell, mobil sauber und bereit für Anfragen. Auch nach dem Start bleibe ich ansprechbar, wenn sich etwas ändern soll.',
+      },
     ],
+    // ⟨TODO⟩ Aufpreis prüfen
+    express: {
+      label: 'Option',
+      title: 'Express: Es eilt?',
+      text: 'Du hast einen festen Termin, etwa eine Eröffnung oder einen Launch? Mit Express hat dein Projekt Vorrang und geht deutlich schneller online.',
+      more: 'Kürzere Abstimmungswege, ein fester Go-live-Termin, Entwurf und Korrekturen in verdichteter Zeit. Aufpreis: 30 % auf den Projektpreis.',
+    },
+    readMore: 'Mehr lesen',
 
     contactLabel: 'Kontakt',
     contactTitle: ['Erzähl mir von', 'deinem Projekt.'],
@@ -134,10 +157,32 @@ export const copy = {
 
     processLabel: 'Process',
     process: [
-      { word: '01', title: 'Intro', text: 'A short call: what should the site achieve, for whom, within what frame?' },
-      { word: '02', title: 'Draft', text: 'You see a clickable direction early and have a say before anything is finished.' },
-      { word: '03', title: 'Launch', text: 'The site goes online: fast, clean on mobile, ready for enquiries. I stay reachable.' },
+      {
+        word: '01',
+        title: 'Intro',
+        text: 'We work out what the site should achieve, for whom and within what frame.',
+        more: 'However you prefer: a short 15–20 minute call or calmly by email. Afterwards you get a clear quote with price and timeline.',
+      },
+      {
+        word: '02',
+        title: 'Draft',
+        text: 'We discuss the idea, design, colours and your vision. You see early where it is heading.',
+        more: 'You get a first clickable draft. Two rounds of revisions are included: every input goes in until the result is right.',
+      },
+      {
+        word: '03',
+        title: 'Launch',
+        text: 'I take care of domain and hosting. Your site is online very soon.',
+        more: 'Fast, clean on mobile and ready for enquiries. After launch I stay reachable whenever something should change.',
+      },
     ],
+    express: {
+      label: 'Option',
+      title: 'Express: in a hurry?',
+      text: 'You have a fixed date, like an opening or a launch? With Express your project gets priority and goes live much sooner.',
+      more: 'Shorter feedback loops, a fixed go-live date, draft and revisions in condensed time. Surcharge: 30% of the project price.',
+    },
+    readMore: 'Read more',
 
     contactLabel: 'Contact',
     contactTitle: ['Tell me about', 'your project.'],

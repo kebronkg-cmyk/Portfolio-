@@ -1862,3 +1862,13 @@ body.has-pick {
     font-size: 17px;
   }
 }
+
+/* contact: on wide screens the button stands beside him, not over the card */
+@media (min-width: 901px) {
+  .contact {
+    left: auto;
+    right: var(--gutter);
+    bottom: 44vh;
+    justify-content: flex-end;
+  }
+}

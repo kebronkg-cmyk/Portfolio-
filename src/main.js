@@ -24,39 +24,35 @@ const imageUrls = (i) => projects[i].images.map((f) => `${BASE}projects/${projec
 
 /* What is on the card he brings to the camera at the end: the invitation. */
 function contactSheet() {
+  // landscape like the card in his hands; wide side margins so his fingers never cover the words
   const c = document.createElement('canvas');
-  c.width = c.height = 1000;
+  c.width = 1400;
+  c.height = 1000;
   const ctx = c.getContext('2d');
   const W = c.width,
     H = c.height;
   const k = copy[lang];
   ctx.fillStyle = '#040608';
   ctx.fillRect(0, 0, W, H);
-  const m = W * 0.08;
+  const mx = W * 0.17;
+  ctx.textAlign = 'center';
   ctx.fillStyle = '#6b99ff';
-  ctx.font = `500 ${W * 0.032}px "Geist Mono", monospace`;
+  ctx.font = `500 ${H * 0.04}px "Geist Mono", monospace`;
   ctx.textBaseline = 'top';
-  ctx.fillText(`${k.contactLabel} — ${site.logo}`.toUpperCase(), m, m);
-  ctx.textAlign = 'right';
-  ctx.fillText('→', W - m, m);
-  ctx.textAlign = 'left';
-  let size = W * 0.13;
+  ctx.fillText(`${k.contactLabel} — ${site.logo}`.toUpperCase(), W / 2, H * 0.12);
+  let size = H * 0.15;
   const font = () => (ctx.font = `680 ${size}px "Geist Variable", sans-serif`);
   font();
   const widest = Math.max(...k.contactTitle.map((l) => ctx.measureText(l).width));
-  if (widest > W - m * 2) size *= (W - m * 2) / widest;
+  if (widest > W - mx * 2) size *= (W - mx * 2) / widest;
   font();
-  ctx.textBaseline = 'alphabetic';
-  const y0 = H * 0.5;
+  ctx.textBaseline = 'middle';
+  const n = k.contactTitle.length;
+  const y0 = H * 0.55 - ((n - 1) * size * 1.04) / 2;
   k.contactTitle.forEach((l, i) => {
-    ctx.fillStyle = i === k.contactTitle.length - 1 ? '#8df0c2' : '#e6f5ef';
-    ctx.fillText(l, m - size * 0.04, y0 + i * size * 1.04);
+    ctx.fillStyle = i === n - 1 ? '#8df0c2' : '#e6f5ef';
+    ctx.fillText(l, W / 2, y0 + i * size * 1.04);
   });
-  ctx.fillStyle = '#e6f5ef';
-  ctx.globalAlpha = 0.72;
-  ctx.font = `400 ${W * 0.036}px "Geist Variable", sans-serif`;
-  ctx.fillText(k.contactSub, m, H - m);
-  ctx.globalAlpha = 1;
   return c;
 }
 

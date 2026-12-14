@@ -260,7 +260,7 @@ export async function createStage({ canvas, base, projects, sheets, contactSheet
         g.phi = lerp(-0.08, 0.08, s.pitch);
         g.dist = wide ? 5.3 : 6.2;
         g.dim = lerp(1, 0.22, ramp(s.pitch, 0.03, 0.14)) + ramp(s.pitch, 0.88, 1) * 0.78;
-        g.words = (1 - ramp(s.pitch, 0.02, 0.14)) * 0.4;
+        g.words = 1 - ramp(s.pitch, 0.0, 0.08);
         break;
       case 'work': {
         const { c } = workSlot();
@@ -268,7 +268,6 @@ export async function createStage({ canvas, base, projects, sheets, contactSheet
         g.dist = lerp(wide ? 4.8 : 5.7, wide ? 4.05 : 4.6, show);
         g.look = lerp(wide ? -0.45 : -0.7, wide ? -0.65 : -0.95, show);
         g.pan = wide ? lerp(-0.45, -0.6, show) : 0;
-        g.words = 0.25;
         break;
       }
       case 'sectors':
@@ -276,12 +275,10 @@ export async function createStage({ canvas, base, projects, sheets, contactSheet
         g.pan = wide ? -1.35 : 0;
         g.dist = wide ? 4.8 : 6.4;
         g.dim = wide ? 0.55 : 0.22;
-        g.words = 0.2;
         break;
       default:
         g.dist = wide ? 4.9 : 5.8;
         g.look = wide ? -0.5 : -0.8;
-        g.words = 0.3;
     }
     return g;
   }
@@ -396,13 +393,13 @@ export async function createStage({ canvas, base, projects, sheets, contactSheet
     state.pan += (g.pan - state.pan) * k;
     state.look += (g.look - state.look) * k;
     state.dim += (g.dim - state.dim) * Math.min(1, dt * 4);
-    state.wordsOn += (g.words - state.wordsOn) * Math.min(1, dt * 3);
+    state.wordsOn += (g.words - state.wordsOn) * Math.min(1, dt * 5);
     state.glow += ((state.section === 'work' ? 1 : 0) - state.glow) * Math.min(1, dt * 3);
     setCamera();
 
     const wide = cam.aspect > 1.05;
     // desktop: three lines across the wall; phones: the same block, stretched tall, filling the screen
-    cu.uWordsRect.value = wide ? [-6.2, -3.1, 12.4, 6.2] : [-2.6, -3.0, 5.2, 7.6];
+    cu.uWordsRect.value = wide ? [-6.2, -3.1, 12.4, 6.2] : [-2.7, 1.15, 5.4, 2.7];
     cu.uWordsOn.value = state.wordsOn;
     cu.uGlow.value = state.glow;
     cu.uFigDim.value = state.dim;

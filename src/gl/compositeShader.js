@@ -45,22 +45,14 @@ export const COMPOSITE_FRAG = /* glsl */ `
 
   float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 
-  // ---- quadtree wall: cells split where the words' edges are (and here and there at random)
+  // ---- quadtree wall: cells split here and there at random
   vec3 wall(vec2 p) {
     float size = 2.4;
     vec2 cell;
-    float cov = 0.;
     for (int i = 0; i < 6; i++) {
       cell = floor(p / size);
-      vec2 c = (cell + .5) * size;
-      vec2 muv = (c - uWordsRect.xy) / uWordsRect.zw;
-      cov = 0.;
-      if (muv.x > 0. && muv.x < 1. && muv.y > 0. && muv.y < 1.) {
-        float lod = log2(max(size / uWordsRect.z * 2048., 1.));
-        cov = textureLod(tWords, muv, lod).r * uWordsOn;
-      }
       float h = hash(cell + float(i) * 17.3);
-      bool split = (cov > .05 && cov < .95) || h < .2 - float(i) * .02;
+      bool split = h < .2 - float(i) * .02;
       if (!split || i == 5) break;
       size *= .5;
     }
@@ -69,14 +61,25 @@ export const COMPOSITE_FRAG = /* glsl */ `
     float lw = .012 + fwidth(p.x) * 1.2;
     float edge = 1. - smoothstep(lw * .5, lw, d);
     float id = hash(cell * 1.37 + size);
-    float fill = step(.5, cov);
-    // letters: deep blue blocks that breathe a little; elsewhere a few dim cells
-    float flick = .85 + .15 * sin(uTime * (.6 + id * 1.6) + id * 40.);
-    float body = fill * flick + (1. - fill) * step(.94, id) * .18;
     float scan = smoothstep(.9, 0., abs(fract(p.y * .05 - uTime * .05) - .5) * 9.);
-    vec3 col = INK + NAVY * body * (1. - edge * .5) * .95;
-    col += mix(BLUE * .22, GREEN * .5, fill) * edge * (.5 + uGlow * .9 + scan * 1.2) * mix(1., .55, fill);
-    col += GREEN * scan * (1. - fill) * step(.82, id) * .05;
+    // the quiet wall: thin blue lines, a few dim cells
+    vec3 col = INK + NAVY * step(.94, id) * .16;
+    col += BLUE * .2 * edge * (.5 + uGlow * .9 + scan * 1.2);
+    col += GREEN * scan * step(.82, id) * .04;
+
+    // the words: drawn from the type itself, so every letter has a crisp outline
+    vec2 muv = (p - uWordsRect.xy) / uWordsRect.zw;
+    if (uWordsOn > .001 && muv.x > 0. && muv.x < 1. && muv.y > 0. && muv.y < 1.) {
+      float c = texture2D(tWords, muv).r;
+      float aa = max(fwidth(c), 1e-3);
+      float letter = smoothstep(.5 - aa, .5 + aa, c);
+      float outline = 1. - smoothstep(aa * .6, aa * 1.8, abs(c - .5));
+      // calm, flat fill with a fine raster, one clean outline: readable, not busy
+      float rows = .75 + .25 * step(.5, fract(p.y * 9.));
+      vec3 lc = NAVY * 1.05 * rows;
+      col = mix(col, lc, letter * uWordsOn);
+      col += mix(BLUE, GREEN, .35) * .55 * outline * uWordsOn;
+    }
     return col;
   }
 

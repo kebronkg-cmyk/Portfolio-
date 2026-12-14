@@ -90,6 +90,7 @@ function measure() {
 measure();
 addEventListener('resize', () => {
   measure();
+  computeStops?.();
   update(lenis.scroll, 0);
 });
 
@@ -141,7 +142,67 @@ function update(scroll, velocity) {
   stage?.setProgress({ ...progress, section: current, velocity });
 }
 
-lenis.on('scroll', (l) => update(l.scroll, l.velocity));
+lenis.on('scroll', (l) => {
+  update(l.scroll, l.velocity);
+  armSettle(l.direction);
+});
+
+/* ---------------------------------------------------------------------------
+   Stops: however softly or hard you scroll, the page always comes to rest at the
+   next moment that matters (never halfway through a movement).
+   --------------------------------------------------------------------------- */
+let stops = [];
+function computeStops() {
+  const at = (name, p) => {
+    const s = sections.find((x) => x.name === name);
+    return Math.round(s.top + s.len * p);
+  };
+  stops = [
+    0,
+    at('pitch', 0.5),
+    ...projects.map((_, i) => at('work', (i + 0.72) / N)),
+    at('sectors', 0.5),
+    at('process', 0.5),
+    at('contact', 1),
+  ].sort((a, b) => a - b);
+}
+const snapOn = !debug || new URLSearchParams(location.search).has('snap');
+let gliding = false,
+  touching = false,
+  lastDir = 1,
+  settleT = 0;
+const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/* every programmatic scroll goes through here, so the stops leave it alone */
+function glide(y, duration) {
+  gliding = true;
+  lenis.scrollTo(y, {
+    duration,
+    easing: easeIO,
+    onComplete: () => {
+      gliding = false;
+    },
+  });
+}
+function armSettle(dir) {
+  if (gliding || !snapOn) return;
+  if (dir) lastDir = dir;
+  clearTimeout(settleT);
+  settleT = setTimeout(settle, 150);
+}
+function settle() {
+  if (gliding || touching || lenis.isStopped) return;
+  const y = lenis.scroll;
+  if (stops.some((v) => Math.abs(v - y) < 3)) return;
+  const ahead = lastDir > 0 ? stops.find((v) => v > y) : [...stops].reverse().find((v) => v < y);
+  const target = ahead ?? stops.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
+  const dist = Math.abs(target - y);
+  glide(target, reduced ? 0.01 : clamp(dist / 1300, 0.55, 1.5));
+}
+// the user takes over again the moment they touch the wheel or the screen
+addEventListener('wheel', () => (gliding = false), { passive: true });
+addEventListener('touchstart', () => ((gliding = false), (touching = true), clearTimeout(settleT)), { passive: true });
+addEventListener('touchend', () => ((touching = false), armSettle(0)), { passive: true });
+addEventListener('keydown', (e) => ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'].includes(e.key) && (gliding = false));
 const pitchLine = $('.js-statement-text');
 function raf(time) {
   lenis.raf(time);
@@ -153,7 +214,7 @@ function raf(time) {
 requestAnimationFrame(raf);
 
 /* anchors: land inside each section where its content is up */
-const LAND = { hero: 0, work: 0.02, sectors: 0.3, process: 0.3, contact: 0.85 };
+const LAND = { hero: 0, work: 0.72 / N, sectors: 0.5, process: 0.5, contact: 1 };
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]');
   if (!a) return;
@@ -161,9 +222,9 @@ document.addEventListener('click', (e) => {
   closeMenu();
   const el = $(a.getAttribute('href'));
   const s = sections.find((x) => x.el === el) || sections[0];
-  lenis.scrollTo(a.getAttribute('href') === '#top' ? 0 : s.top + s.len * (LAND[s.name] ?? 0.2), { duration: 2.4 });
+  glide(a.getAttribute('href') === '#top' ? 0 : s.top + s.len * (LAND[s.name] ?? 0.2), 2.2);
 });
-$('.js-back').addEventListener('click', () => lenis.scrollTo(0, { duration: 3 }));
+$('.js-back').addEventListener('click', () => glide(0, 2.6));
 
 /* ---------------------------------------------------------------------------
    Work card + list
@@ -189,7 +250,7 @@ document.addEventListener('click', (e) => {
   if (!b) return;
   const s = sections.find((x) => x.name === 'work');
   // land where this project's poster is held out
-  lenis.scrollTo(s.top + s.len * ((+b.dataset.index + 0.66) / N), { duration: 2 });
+  glide(s.top + s.len * ((+b.dataset.index + 0.72) / N), 1.8);
 });
 $('.js-card-open').addEventListener('click', () => openProject(activeProject));
 
@@ -470,6 +531,7 @@ async function boot() {
     }
   }
   measure();
+  computeStops();
   update(0, 0);
   await preloader.done(reduced ? 300 : 1400);
   stage?.boot();

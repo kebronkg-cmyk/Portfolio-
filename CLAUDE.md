@@ -1,5 +1,8 @@
 # Hinweise für Claude
 
+> **Offen: Version 8.** Der User hat ein neues Konzept gewünscht. Vor jeder Arbeit `PLAN-v8.md` lesen.
+> Erst umsetzen, wenn der User „los“ sagt. Er achtet auf Credits, also knapp arbeiten.
+
 ## Vorschau-Links (GitHub Pages)
 - Jeder Push auf `main` oder einen `claude/**`-Branch baut die Seite und veröffentlicht sie
   über `.github/workflows/deploy.yml` auf GitHub Pages (Build dauert ~1–2 Min.).

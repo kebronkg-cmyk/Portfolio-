@@ -5,7 +5,6 @@ import {
   LinearMipmapLinearFilter,
   LinearSRGBColorSpace,
   Matrix3,
-  Matrix4,
   Mesh,
   NoColorSpace,
   OrthographicCamera,
@@ -17,12 +16,12 @@ import {
   UnsignedByteType,
   Vector2,
   Vector3,
+  Vector4,
   WebGLRenderer,
   WebGLRenderTarget,
 } from 'three';
 import { COMPOSITE_FRAG } from './compositeShader.js';
-import { createFigure } from './figure.js';
-import { createRig } from './rig.js';
+import { createFootage } from './footage.js';
 import { createParticles, sampleText } from './particles.js';
 import { createPost } from './post.js';
 
@@ -30,14 +29,17 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ramp = (x, a, b) => clamp((x - a) / (b - a));
 const ease = (t) => t * t * (3 - 2 * t);
-const MAX_T = 12;
 const NEAR = 0.1;
 const FAR = 40;
 const WALL_Z = -7;
 const VERT = /* glsl */ `void main() { gl_Position = vec4(position.xy, 0., 1.); }`;
 
-/* how each poster enters, and when its "held out" phase begins within the cycle */
-const SHOW_AT = { spin: 0.52, side: 0.46, below: 0.44 };
+/* The film stands on a plane at z = 0: head near y ≈ 0, the cut at the legs well below the screen. */
+const FIG_H = 3.3;
+const FIG_Y = -2.55;
+
+/* For each clip: when (seconds) the card is held still in front of him. */
+export const HOLD = { spin: 4.55, side: 2.3, catch: 1.9, flip: 1.45, walk: 0 };
 
 /* the three big words on the wall, each set to the full width */
 function wordsTexture(lines) {
@@ -74,21 +76,21 @@ function wordsTexture(lines) {
   return t;
 }
 
-export async function createStage({ canvas, projects, sheets, contactSheet, words, photo, body, statement, mobile, reducedMotion, instant, onProgress }) {
+export async function createStage({ canvas, base, projects, sheets, contactSheet, words, statement, mobile, reducedMotion, instant, onProgress }) {
   const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = LinearSRGBColorSpace; // colours are authored display-referred
-  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  let figScale = 1; // lowered by the fps watchdog on weak devices
+  let dpr = Math.min(window.devicePixelRatio || 1, mobile ? 2 : 1.5);
 
   const N = projects.length;
   const CONTACT = N;
-  const kinds = projects.map((p, i) => p.entrance || (i === 0 ? 'spin' : i % 2 ? 'side' : 'below'));
-  const rig = createRig({ mobile });
-  onProgress?.(0.15);
+  const clipOf = projects.map((p, i) => p.clip || ['spin', 'side', 'catch', 'flip'][i % 4]);
+  onProgress?.(0.1);
 
-  // ---- textures
+  // ---- the film (the first clip is loaded before we go on)
+  const footage = await createFootage({ base, mobile, onFirst: () => onProgress?.(0.5) });
+
+  // ---- project pictures
   const loader = new TextureLoader();
-  // a server can hiccup (e.g. right after a deploy): try each picture up to three times
   const load = (src, tries = 3) =>
     new Promise((res) =>
       loader.load(
@@ -104,41 +106,40 @@ export async function createStage({ canvas, projects, sheets, contactSheet, word
         () => (tries > 1 ? setTimeout(() => load(src + (src.includes('?') ? '&' : '?') + 'r=' + tries, tries - 1).then(res), 700) : res(null)),
       ),
     );
-  const [photoTex, bodyTex, ...texes] = await Promise.all([load(photo), load(body), ...sheets.map(load)]);
-  if (!photoTex || !bodyTex) throw new Error('avatar textures missing');
+  const texes = await Promise.all(sheets.map((s) => load(s)));
   const contactTex = new CanvasTexture(contactSheet);
   contactTex.colorSpace = NoColorSpace;
   contactTex.minFilter = LinearFilter;
   contactTex.generateMipmaps = false;
   texes.push(contactTex);
-  onProgress?.(0.55);
+  const aspectOf = (t) => (t?.image ? t.image.width / t.image.height : 1);
+  onProgress?.(0.75);
 
   // ---- one camera for everything
   const cam = { pos: new Vector3(), mat: new Matrix3(), tan: 0.354, aspect: 1 };
   const camU = { uCamPos: { value: cam.pos }, uCamMat: { value: cam.mat }, uTanFov: { value: cam.tan }, uAspect: { value: 1 } };
   const cam3 = new PerspectiveCamera(40, 1, NEAR, FAR);
 
-  const figure = createFigure({ photoTex, bodyTex, maxT: MAX_T });
-
   const compMat = new ShaderMaterial({
     uniforms: {
       ...camU,
-      tFig: { value: null },
+      tFrameA: { value: footage.texA },
+      tFrameB: { value: footage.texB },
+      uMix: { value: 0 },
+      uFigRect: { value: new Vector4(-(FIG_H * 9) / 32, FIG_Y, (FIG_H * 9) / 16, FIG_H) },
+      uCard: { value: footage.card },
+      uCardOn: { value: 0 },
+      uCardAspect: { value: 1 },
       tSheet: { value: texes[0] },
+      uSheetAspect: { value: aspectOf(texes[0]) },
+      uHover: { value: 0 },
       tWords: { value: wordsTexture(words) },
       uRes: { value: new Vector2(1, 1) },
-      uFigRes: { value: new Vector2(1, 1) },
-      uPitch: { value: 4 },
-      uSheetInv: { value: new Matrix4() },
-      uSheetSize: { value: new Vector2(rig.state.size[0], rig.state.size[1]) },
-      uSheetOn: { value: 0 },
-      uHover: { value: 0 },
       uGlow: { value: 0 },
       uFigDim: { value: 1 },
       uWordsRect: { value: [0, 0, 1, 1] },
       uWordsOn: { value: 1 },
       uWallZ: { value: WALL_Z },
-      uMaxT: { value: MAX_T },
       uNear: { value: NEAR },
       uFar: { value: FAR },
       uIntro: { value: 0 },
@@ -156,21 +157,18 @@ export async function createStage({ canvas, projects, sheets, contactSheet, word
   quadScene.add(quad);
   const ortho = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  const figRT = new WebGLRenderTarget(4, 4, { type: UnsignedByteType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: true });
-  figRT.texture.colorSpace = NoColorSpace;
-  compMat.uniforms.tFig.value = figRT.texture;
   const mainRT = new WebGLRenderTarget(4, 4, { type: UnsignedByteType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: true });
   mainRT.texture.colorSpace = NoColorSpace;
 
   // ---- the swarm and its one sentence
-  const particles = createParticles({ count: mobile ? 7000 : 13000 });
+  const particles = createParticles({ count: mobile ? 7000 : 12000 });
   const pScene = new Scene();
   pScene.add(particles.points);
   function setStatement(lines) {
     particles.setText(sampleText(lines, particles.points.geometry.attributes.position.count));
   }
   setStatement(statement);
-  onProgress?.(0.8);
+  onProgress?.(0.9);
 
   const post = createPost(renderer, mainRT.texture);
   post.material.uniforms.uQuality.value = mobile ? 0.6 : 1;
@@ -184,13 +182,7 @@ export async function createStage({ canvas, projects, sheets, contactSheet, word
     const s = new Vector2();
     renderer.getDrawingBufferSize(s);
     mainRT.setSize(s.x, s.y);
-    // the avatar is drawn at a modest height – the scanline print hides the upscale
-    const fh = Math.round(Math.min(s.y, mobile ? 640 : 720) * figScale);
-    const fw = Math.max(8, Math.round((fh * s.x) / s.y));
-    figRT.setSize(fw, fh);
-    compMat.uniforms.uFigRes.value.set(fw, fh);
     compMat.uniforms.uRes.value.copy(s);
-    compMat.uniforms.uPitch.value = Math.max(3, Math.round(3.4 * (s.y / h)));
     post.material.uniforms.uRes.value.copy(s);
     cam.aspect = s.x / s.y;
     camU.uAspect.value = cam.aspect;
@@ -211,74 +203,85 @@ export async function createStage({ canvas, projects, sheets, contactSheet, word
     ps: new Vector2(),
     pointerAt: -10,
     hovered: false,
-    active: 0,
+    active: -1,
+    shown: 0,
     introStart: -1,
     running: true,
     glitch: 0,
     flash: 0,
     glow: 0,
     form: 0,
+    sheetFade: 1,
     // smoothed camera parameters
     phi: 0,
-    dist: mobile ? 5.0 : 4.7,
+    dist: mobile ? 5.4 : 4.7,
     pan: 0,
-    look: mobile ? -0.7 : -0.3,
+    look: -0.5,
     dim: 1,
     wordsOn: 1,
   };
+
+  /* which project is up in the work section, and how far into it */
+  function workSlot() {
+    const u = clamp(state.work, 0, 0.9999) * N;
+    const i = Math.floor(u);
+    return { i, c: u - i };
+  }
+
+  /* where the film should be for this moment of the page */
+  function filmTarget() {
+    const s = state;
+    if (s.section === 'work') {
+      const { i, c } = workSlot();
+      const clip = clipOf[i];
+      const dur = footage.clips[clip]?.dur ?? 1;
+      const hold = HOLD[clip] ?? dur * 0.6;
+      const t = c < 0.5 ? ease(ramp(c, 0.03, 0.5)) * hold : hold + ramp(c, 0.5, 0.95) * (dur - hold);
+      return { clip, t, sheet: i };
+    }
+    if (s.section === 'contact') {
+      const dur = footage.clips.walk?.dur ?? 1;
+      return { clip: 'walk', t: ease(ramp(s.contact, 0.04, 0.62)) * dur, sheet: CONTACT };
+    }
+    return { clip: 'idle', loop: true, sheet: -1 };
+  }
 
   /* where the camera wants to be for each moment of the page */
   function cameraGoal() {
     const s = state;
     const wide = cam.aspect > 1.05;
-    const g = { phi: 0, dist: wide ? 4.7 : 5.0, pan: 0, look: wide ? -0.3 : -0.7, dim: 1, words: 0 };
+    const g = { phi: 0, dist: wide ? 4.6 : 5.6, pan: 0, look: wide ? -0.45 : -0.75, dim: 1, words: 0 };
     switch (s.section) {
       case 'hero':
-        g.words = 1 - ramp(s.hero, 0.6, 1) * 0.5;
-        g.dist -= s.hero * 0.35;
-        g.phi = (s.hero - 0.5) * 0.12;
+        g.words = 1;
+        g.phi = (s.hero - 0.5) * 0.08;
         break;
       case 'pitch':
-        g.phi = lerp(-0.16, 0.16, s.pitch);
-        g.dist = wide ? 5.2 : 5.9;
-        g.look = wide ? -0.3 : -0.5;
-        g.dim = lerp(1, 0.28, ramp(s.pitch, 0.04, 0.16)) + ramp(s.pitch, 0.88, 1) * 0.72;
-        g.words = (1 - ramp(s.pitch, 0.02, 0.14)) * 0.5;
+        g.phi = lerp(-0.08, 0.08, s.pitch);
+        g.dist = wide ? 5.3 : 6.2;
+        g.dim = lerp(1, 0.22, ramp(s.pitch, 0.03, 0.14)) + ramp(s.pitch, 0.88, 1) * 0.78;
+        g.words = (1 - ramp(s.pitch, 0.02, 0.14)) * 0.4;
         break;
       case 'work': {
-        const u = clamp(s.work, 0, 0.9999) * N;
-        const i = Math.floor(u);
-        const c = u - i;
-        const kind = kinds[i];
-        const at = SHOW_AT[kind];
-        const show = ease(ramp(c, at, at + 0.16)) * (1 - ease(ramp(c, 0.92, 1)));
-        // the entrance decides the wide shot; the close shot is the same for all
-        const entry =
-          kind === 'spin'
-            ? { phi: -0.2, dist: wide ? 4.6 : 5.6, look: wide ? -0.05 : 0.0, pan: 0 }
-            : kind === 'side'
-              ? { phi: 0.1, dist: wide ? 5.0 : 5.8, look: wide ? -0.35 : -0.55, pan: wide ? 0.55 : 0.25 }
-              : { phi: 0, dist: wide ? 4.8 : 5.6, look: wide ? -0.6 : -0.9, pan: 0 };
-        g.phi = lerp(entry.phi, 0, show);
-        g.dist = lerp(entry.dist, wide ? 4.35 : 4.6, show);
-        g.look = lerp(entry.look, wide ? -0.36 : -0.74, show);
-        g.pan = lerp(entry.pan, wide ? -0.5 : 0, show);
+        const { c } = workSlot();
+        const show = ease(ramp(c, 0.32, 0.55)) * (1 - ease(ramp(c, 0.95, 1)));
+        g.dist = lerp(wide ? 4.8 : 5.7, wide ? 4.05 : 4.6, show);
+        g.look = lerp(wide ? -0.45 : -0.7, wide ? -0.65 : -0.95, show);
+        g.pan = wide ? lerp(-0.45, -0.6, show) : 0;
+        g.words = 0.25;
         break;
       }
       case 'sectors':
       case 'process':
-        g.phi = wide ? (s.section === 'sectors' ? 0.16 : -0.08) : 0;
-        g.pan = wide ? -1.25 : 0;
-        g.dist = wide ? 4.6 : 6.4;
-        g.look = wide ? -0.3 : -0.78;
+        g.pan = wide ? -1.35 : 0;
+        g.dist = wide ? 4.8 : 6.4;
+        g.dim = wide ? 0.55 : 0.22;
+        g.words = 0.2;
         break;
-      default: {
-        const at = SHOW_AT.below;
-        const c = Math.min(0.8, s.contact * 1.25);
-        const show = ease(ramp(c, at, at + 0.16));
-        g.dist = lerp(wide ? 4.8 : 5.6, wide ? 4.15 : 4.7, show);
-        g.look = lerp(wide ? -0.6 : -0.9, wide ? -0.46 : -0.78, show);
-      }
+      default:
+        g.dist = wide ? 4.9 : 5.8;
+        g.look = wide ? -0.5 : -0.8;
+        g.words = 0.3;
     }
     return g;
   }
@@ -290,9 +293,9 @@ export async function createStage({ canvas, projects, sheets, contactSheet, word
     UP = new Vector3(0, 1, 0);
   function setCamera() {
     const ps = state.ps;
-    const phi = state.phi + ps.x * 0.06;
-    target.set(state.pan + ps.x * 0.03, state.look, 0);
-    cam.pos.set(target.x + Math.sin(phi) * state.dist, state.look - 0.02 + ps.y * 0.1, Math.cos(phi) * state.dist);
+    const phi = state.phi + ps.x * 0.035;
+    target.set(state.pan + ps.x * 0.02, state.look, 0);
+    cam.pos.set(target.x + Math.sin(phi) * state.dist, state.look + ps.y * 0.06, Math.cos(phi) * state.dist);
     F.copy(target).sub(cam.pos).normalize();
     R.crossVectors(F, UP).normalize();
     Uv.crossVectors(R, F);
@@ -308,17 +311,16 @@ export async function createStage({ canvas, projects, sheets, contactSheet, word
     cam3.updateMatrixWorld();
   }
 
-  const lo = new Vector3(),
-    ld = new Vector3(),
-    m3 = new Matrix3();
-  function sheetHit(x, y) {
+  /* screen point → point on the film (uv, y down), or null */
+  const ld = new Vector3();
+  function filmUv(x, y) {
     ld.copy(F).addScaledVector(R, x * cam.aspect * cam.tan).addScaledVector(Uv, y * cam.tan).normalize();
-    lo.copy(cam.pos).applyMatrix4(rig.state.sheetInverse);
-    m3.setFromMatrix4(rig.state.sheetInverse);
-    ld.applyMatrix3(m3);
-    const t = -lo.z / ld.z;
-    if (!(t > 0)) return false;
-    return Math.abs(lo.x + ld.x * t) < rig.state.size[0] / 2 && Math.abs(lo.y + ld.y * t) < rig.state.size[1] / 2;
+    const t = -cam.pos.z / ld.z;
+    if (!(t > 0)) return null;
+    const r = compMat.uniforms.uFigRect.value;
+    const u = (cam.pos.x + ld.x * t - r.x) / r.z;
+    const v = (cam.pos.y + ld.y * t - r.y) / r.w;
+    return [u, 1 - v];
   }
 
   let last = performance.now();
@@ -336,7 +338,7 @@ export async function createStage({ canvas, projects, sheets, contactSheet, word
     last = now;
     time += dt;
 
-    // fps watchdog (real time): first lower the avatar's resolution, then the screen's
+    // fps watchdog (real time): lower the screen's resolution on weak devices
     frames++;
     fpsT += real;
     if (fpsT > 1) {
@@ -345,110 +347,100 @@ export async function createStage({ canvas, projects, sheets, contactSheet, word
       frames = 0;
       fpsT = 0;
       if (fps < 40) {
-        if (++low >= 2 || fps < 12) {
-          if (figScale > 0.6) figScale = Math.max(0.55, figScale - 0.2);
-          else if (dpr > 1) dpr = Math.max(1, dpr - 0.25);
+        if ((++low >= 2 || fps < 12) && dpr > 1) {
+          dpr = Math.max(1, dpr - 0.25);
           resize();
           low = 0;
         }
       } else low = 0;
     }
 
-    // pointer; when nobody moves it the avatar looks around on his own
     const idle = time - state.pointerAt > 3.5;
-    if (idle) state.pointer.set(Math.sin(time * 0.42) * 0.4, Math.sin(time * 0.27 + 1) * 0.22);
-    state.ps.lerp(state.pointer, Math.min(1, dt * (idle ? 1.2 : 4)));
+    if (idle) state.pointer.set(Math.sin(time * 0.3) * 0.3, Math.sin(time * 0.21 + 1) * 0.15);
+    state.ps.lerp(state.pointer, Math.min(1, dt * (idle ? 1 : 3)));
 
-    // ---- which poster, how it enters, and where in its cycle
-    let want = -1,
-      s = 0,
-      kind = 'below',
-      extra = null;
-    if (state.section === 'work') {
-      const u = clamp(state.work, 0, 0.9999) * N;
-      want = Math.floor(u);
-      s = u - want;
-      kind = kinds[want];
-    } else if (state.section === 'contact') {
-      want = CONTACT;
-      s = Math.min(0.8, state.contact * 1.25); // comes up, gets shown, stays
-      extra = { show: mobile ? [0, 0.12, 0.12] : [0, 0.06, 0.16], step: 0.1 };
+    // ---- the film
+    const ft = filmTarget();
+    const cut = footage.update(dt, ft, time, reducedMotion);
+    if (cut && state.introStart >= 0) state.glitch = Math.max(state.glitch, 0.45);
+    // the card's picture changes only while nobody can see it
+    if (ft.sheet >= 0 && ft.sheet !== state.shown) {
+      if (footage.cardOn < 0.05 || cut) state.shown = ft.sheet;
     }
-    const present = state.section === 'sectors' || state.section === 'process' ? 1 : 0;
-    const r = rig.update(reducedMotion ? 0.05 : dt, time, want, s, kind, state.ps, extra, present);
-    figure.update(r);
-    const shown = r.shown;
-    if (texes[shown] && compMat.uniforms.tSheet.value !== texes[shown]) compMat.uniforms.tSheet.value = texes[shown];
-    if (shown !== state.active && shown < N && state.section === 'work') {
-      state.active = shown;
-      api.onActive?.(shown);
+    const sheetTex = texes[state.shown];
+    const cu = compMat.uniforms;
+    if (sheetTex && cu.tSheet.value !== sheetTex) {
+      cu.tSheet.value = sheetTex;
+      cu.uSheetAspect.value = aspectOf(sheetTex);
+    }
+    const cardWanted = ft.sheet >= 0 && ft.sheet === state.shown ? 1 : 0;
+    state.sheetFade += (cardWanted - state.sheetFade) * Math.min(1, dt * 10);
+    cu.uMix.value = footage.mix;
+    cu.uCardOn.value = footage.cardOn * state.sheetFade;
+    cu.uCardAspect.value = footage.cardAspect || 1;
+    const presenting = footage.cardOn * state.sheetFade;
+    api.presenting = presenting;
+    if (state.section === 'work') {
+      const { i } = workSlot();
+      if (i !== state.active) {
+        state.active = i;
+        api.onActive?.(i);
+      }
     }
 
     // ---- camera + world
     const g = cameraGoal();
-    const k = reducedMotion ? 1 : Math.min(1, dt * 2.8);
+    const k = reducedMotion ? 1 : Math.min(1, dt * 2.4);
     state.phi += (g.phi - state.phi) * k;
     state.dist += (g.dist - state.dist) * k;
     state.pan += (g.pan - state.pan) * k;
     state.look += (g.look - state.look) * k;
     state.dim += (g.dim - state.dim) * Math.min(1, dt * 4);
-    state.wordsOn += (g.words - state.wordsOn) * Math.min(1, dt * 4);
+    state.wordsOn += (g.words - state.wordsOn) * Math.min(1, dt * 3);
     state.glow += ((state.section === 'work' ? 1 : 0) - state.glow) * Math.min(1, dt * 3);
     setCamera();
 
     const wide = cam.aspect > 1.05;
-    const cu = compMat.uniforms;
     // desktop: three lines across the wall; phones: the same block, stretched tall, filling the screen
-    cu.uWordsRect.value = wide ? [-6.2, -3.1, 12.4, 6.2] : [-2.35, -2.6, 4.7, 7.2];
+    cu.uWordsRect.value = wide ? [-6.2, -3.1, 12.4, 6.2] : [-2.6, -3.0, 5.2, 7.6];
     cu.uWordsOn.value = state.wordsOn;
     cu.uGlow.value = state.glow;
     cu.uFigDim.value = state.dim;
-    cu.uSheetInv.value.copy(r.sheetInverse);
-    cu.uSheetOn.value = r.sheetAlpha;
     cu.uHover.value += ((state.hovered ? 1 : 0) - cu.uHover.value) * Math.min(1, dt * 8);
     cu.uTime.value = time;
     let intro = 0;
-    if (state.introStart >= 0) intro = instant ? 1 : clamp((time - state.introStart) / 1.5);
+    if (state.introStart >= 0) intro = instant ? 1 : clamp((time - state.introStart) / 1.4);
     cu.uIntro.value = intro;
 
     // ---- the one sentence: it assembles by itself once you are there (and lets go when you leave)
-    const here = state.section === 'pitch' && state.pitch > 0.1 && state.pitch < 0.86;
+    const here = state.section === 'pitch' && state.pitch > 0.08 && state.pitch < 0.86;
     state.form = clamp(state.form + (here ? dt / (reducedMotion ? 0.3 : 2.4) : -dt / 0.7));
     const z = 1.4;
-    const vw = 2 * ((wide ? 5.2 : 5.9) - z) * cam.tan * cam.aspect;
+    const vw = 2 * ((wide ? 5.3 : 6.2) - z) * cam.tan * cam.aspect;
     const pu = particles.uniforms;
-    pu.uXf.value.set(0, (wide ? -0.3 : -0.5) + (wide ? 0.1 : 0.45), z, vw * (wide ? 0.78 : 0.9));
+    pu.uXf.value.set(0, (wide ? -0.45 : -0.75) + (wide ? 0.12 : 0.5), z, vw * (wide ? 0.78 : 0.9));
     pu.uForm.value = state.form;
     pu.uTime.value = time;
     pu.uSize.value = mobile ? 0.9 : 1;
     api.formed = state.form > 0.86;
 
-    api.presenting = r.presenting * r.sheetAlpha;
-
     // ---- post
-    state.glitch *= Math.pow(0.02, dt);
+    state.glitch *= Math.pow(0.015, dt);
     state.flash *= Math.pow(0.004, dt);
-    if (!reducedMotion && Math.random() < dt * 0.15) state.glitch = Math.max(state.glitch, 0.2 + Math.random() * 0.25);
     const po = post.material.uniforms;
     po.uTime.value = time;
     po.uGlitch.value = reducedMotion ? 0 : state.glitch;
     po.uFlash.value = reducedMotion ? 0 : state.flash;
-    const vel = reducedMotion ? 0 : clamp(state.velocity / 60, -1, 1);
+    const vel = reducedMotion ? 0 : clamp(state.velocity / 80, -1, 1);
     po.uVelocity.value += (vel - po.uVelocity.value) * Math.min(1, dt * 6);
     if (state.introStart >= 0) po.uPower.value = clamp((time - state.introStart) / 0.35);
 
-    // pass 1: avatar (plain geometry) into its own small picture
-    renderer.setRenderTarget(figRT);
-    renderer.setClearColor(0x000000, 0);
-    renderer.autoClear = true;
-    renderer.render(figure.scene, cam3);
-    // pass 2: wall + avatar print + poster (writes depth), then the swarm on top of it
     renderer.setRenderTarget(mainRT);
+    renderer.autoClear = true;
     renderer.render(quadScene, ortho);
     renderer.autoClear = false;
     renderer.render(pScene, cam3);
     renderer.autoClear = true;
-    // pass 3: the tube
     post.render();
   }
 
@@ -463,31 +455,33 @@ export async function createStage({ canvas, projects, sheets, contactSheet, word
     presenting: 0,
     formed: false,
     onActive: null,
+    footage,
     start() {
       last = performance.now();
       raf = requestAnimationFrame(frame);
     },
     boot() {
       state.introStart = time;
-      state.flash = 0.9;
-      state.glitch = 1;
+      state.flash = 0.5;
+      state.glitch = 0.7;
     },
     setProgress(p) {
-      if (p.section !== state.section) state.glitch = Math.max(state.glitch, 0.8);
+      if (p.section !== state.section) state.glitch = Math.max(state.glitch, 0.35);
       Object.assign(state, p);
     },
     setPointer(x, y) {
       state.pointer.set(x, y);
       state.pointerAt = time;
     },
-    glitch(a = 0.6) {
+    glitch(a = 0.4) {
       state.glitch = Math.max(state.glitch, a);
     },
-    /* index of the project whose poster is under the point, 'contact', or null */
+    /* index of the project on the card under the point, 'contact', or null */
     pick(x, y) {
-      if (rig.state.sheetAlpha < 0.9 || rig.state.presenting < 0.6) return null;
-      if (!sheetHit(x, y)) return null;
-      return rig.state.shown === CONTACT ? 'contact' : rig.state.shown;
+      if (api.presenting < 0.7) return null;
+      const uv = filmUv(x, y);
+      if (!uv || !footage.onCard(uv[0], uv[1])) return null;
+      return state.shown === CONTACT ? 'contact' : state.shown;
     },
     setHovered(v) {
       state.hovered = !!v;

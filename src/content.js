@@ -4,8 +4,8 @@
    • Texte sind zweisprachig (de / en). Nur eine Sprache? → `languages: ['de']`
    • ⟨TODO⟩ = bitte prüfen
    • Projektbilder: /public/projects/<slug>/
-       01.jpg = Plakat am Desktop (quer) · m.jpg = Plakat am Handy (hoch)
-   • Avatar: /public/avatar.jpg (dein Bild, als Helligkeitskarte)
+       m.jpg = Bild auf der Karte in deiner Hand · 01–03.jpg = Galerie
+   • Avatar: dein Video, ausgeschnitten → /public/clips/ (Szenen: idle, spin, side, catch, flip, walk)
    ========================================================================== */
 
 export const site = {
@@ -176,6 +176,7 @@ export const copy = {
 export const projects = [
   {
     slug: 'antica',
+    clip: 'spin', // Video-Szene: balanciert die Karte auf dem Finger
     title: 'Antica',
     kind: { de: 'Caffè · Pizza · Bar', en: 'Caffè · Pizza · Bar' },
     year: '2026',
@@ -188,6 +189,7 @@ export const projects = [
   },
   {
     slug: 'vierwinde',
+    clip: 'side', // Video-Szene: holt sie von rechts
     title: 'Weg der vier Winde',
     kind: { de: 'Praxis für Energiearbeit', en: 'Energy work practice' },
     year: '2026',
@@ -200,6 +202,7 @@ export const projects = [
   },
   {
     slug: 'irmonhair',
+    clip: 'catch', // Video-Szene: fängt sie von oben
     title: 'Irmonhair',
     kind: { de: 'Friseur & Extensions', en: 'Hair salon & extensions' },
     year: '2026',
@@ -212,6 +215,7 @@ export const projects = [
   },
   {
     slug: 'omer',
+    clip: 'flip', // Video-Szene: dreht sie um
     title: 'Omer’s Hair',
     kind: { de: 'Fünf Salons', en: 'Five salons' },
     year: '2026',

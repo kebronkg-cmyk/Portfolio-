@@ -5,13 +5,13 @@
 @import '@fontsource/geist-mono/500.css';
 
 /* ==========================================================================
-   Tokens — black and the user's pink. Two worlds: black (default) and pink.
+   Tokens — black, with green and blue as the only accents (version 7).
    ========================================================================== */
 :root {
-  --black: #070708;
-  --pink: #ffccd8;
-  --pink-pale: #fde6ea;
-  --pink-deep: #feb7c9;
+  --black: #040608;
+  --green: #8df0c2;
+  --pale: #e6f5ef;
+  --blue: #6b99ff;
 
 
   --gutter: clamp(18px, 2.6vw, 40px);
@@ -23,15 +23,15 @@
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --bg: var(--black);
-  --fg: var(--pink-pale);
-  --accent: var(--pink);
+  --fg: var(--pale);
+  --accent: var(--green);
   --on-accent: var(--black);
 }
 html[data-scene='pink'] {
-  --bg: var(--pink);
+  --bg: var(--green);
   --fg: var(--black);
   --accent: var(--black);
-  --on-accent: var(--pink);
+  --on-accent: var(--green);
 }
 :root,
 html[data-scene] {
@@ -100,7 +100,7 @@ img {
   max-width: 100%;
 }
 ::selection {
-  background: var(--pink);
+  background: var(--green);
   color: var(--black);
 }
 :focus-visible {
@@ -132,7 +132,7 @@ img {
   top: -60px;
   z-index: 200;
   padding: 8px 12px;
-  background: var(--pink);
+  background: var(--green);
   color: var(--black);
 }
 .skip-link:focus {
@@ -159,7 +159,7 @@ img {
   transform: rotate(-45deg);
 }
 
-/* buttons: sharp and flat. Pink on black, black on pink. */
+/* buttons: sharp and flat. Green on black. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -262,15 +262,15 @@ img {
 }
 .no-webgl .stage {
   background:
-    repeating-linear-gradient(90deg, rgba(255, 204, 216, 0.1) 0 1px, transparent 1px 90px),
-    repeating-linear-gradient(0deg, rgba(255, 204, 216, 0.1) 0 1px, transparent 1px 90px), var(--black);
+    repeating-linear-gradient(90deg, rgba(141, 240, 194, 0.1) 0 1px, transparent 1px 90px),
+    repeating-linear-gradient(0deg, rgba(141, 240, 194, 0.1) 0 1px, transparent 1px 90px), var(--black);
 }
 .preloader {
   position: fixed;
   inset: 0;
   z-index: 150;
   background: var(--black);
-  color: var(--pink);
+  color: var(--green);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -288,14 +288,14 @@ img {
 .preloader__bar {
   margin-top: 22px;
   height: 6px;
-  background: rgba(255, 204, 216, 0.18);
+  background: rgba(141, 240, 194, 0.18);
   transition: transform 0.45s var(--ease-io);
   transform-origin: 50% 50%;
 }
 .preloader__bar span {
   display: block;
   height: 100%;
-  background: var(--pink);
+  background: var(--green);
   transform-origin: left;
   transform: scaleX(var(--p, 0));
 }
@@ -407,7 +407,7 @@ body.is-booted .preloader__bar {
 .dot {
   width: 8px;
   height: 8px;
-  background: var(--pink);
+  background: var(--green);
   display: inline-block;
   animation: blink 1.4s steps(2, jump-none) infinite;
 }
@@ -481,7 +481,7 @@ body.is-booted .preloader__bar {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 5px 9px;
-  background: var(--pink);
+  background: var(--green);
   color: var(--black);
 }
 .hero__scroll i {
@@ -583,7 +583,7 @@ body.is-booted .preloader__bar {
   content: '';
   width: 8px;
   height: 8px;
-  background: var(--pink);
+  background: var(--green);
   transform: scale(0);
   transition: transform 0.35s var(--ease);
 }
@@ -592,13 +592,13 @@ body.is-booted .preloader__bar {
 }
 .work__list li.is-active button {
   background: var(--black);
-  color: var(--pink);
+  color: var(--green);
   font-weight: 560;
 }
 .work__list li.is-active button::after {
   transform: none;
 }
-/* the project card: the user's pink marble, black type */
+/* the project card */
 .work__card {
   position: absolute;
   left: 0;
@@ -606,10 +606,10 @@ body.is-booted .preloader__bar {
   width: min(300px, 23vw);
   padding: 18px;
   border-radius: 2px;
-  background: var(--pink);
+  background: var(--green);
   color: var(--black);
   box-shadow: inset 0 0 0 1px var(--black);
-  --muted: rgba(7, 7, 8, 0.66);
+  --muted: rgba(4, 6, 8, 0.66);
 }
 .work__name {
   font-weight: 660;
@@ -624,7 +624,7 @@ body.is-booted .preloader__bar {
 }
 .work__card .btn {
   background: var(--black);
-  color: var(--pink);
+  color: var(--green);
 }
 .work__card .btn:hover {
   background: var(--black);
@@ -699,7 +699,7 @@ body.is-booted .preloader__bar {
 }
 .steps__dots li.is-active {
   width: 52px;
-  background: var(--pink);
+  background: var(--green);
 }
 
 /* ---------- CONTACT ---------- */
@@ -731,7 +731,7 @@ body.is-booted .preloader__bar {
 .footer a:hover,
 .footer__back:hover,
 .menu__social a:hover {
-  color: var(--pink);
+  color: var(--green);
 }
 .footer__back {
   display: inline-flex;
@@ -748,20 +748,20 @@ body.is-booted .preloader__bar {
 }
 
 /* ==========================================================================
-   Menu — black sheet, pink pixel type
+   Menu — black sheet, green pixel type
    ========================================================================== */
 .menu {
   --bg: var(--black);
-  --fg: var(--pink-pale);
-  --accent: var(--pink);
+  --fg: var(--pale);
+  --accent: var(--green);
   --on-accent: var(--black);
-  --muted: color-mix(in srgb, var(--pink-pale) 66%, var(--black));
-  --line: color-mix(in srgb, var(--pink-pale) 22%, var(--black));
+  --muted: color-mix(in srgb, var(--pale) 66%, var(--black));
+  --line: color-mix(in srgb, var(--pale) 22%, var(--black));
   position: fixed;
   inset: 0;
   z-index: 90;
   background: var(--black);
-  color: var(--pink-pale);
+  color: var(--pale);
   clip-path: inset(0 0 100% 0);
   visibility: hidden;
   transition: clip-path 0.7s var(--ease-io), visibility 0s linear 0.7s;
@@ -799,7 +799,7 @@ body.is-booted .preloader__bar {
   font-family: var(--font-pixel);
   font-weight: 900;
   text-transform: uppercase;
-  color: var(--pink);
+  color: var(--green);
   font-size: clamp(40px, 8.4vw, 124px);
   line-height: 0.95;
   padding: 0.06em 0.08em 0.02em;
@@ -816,7 +816,7 @@ body.is-booted .preloader__bar {
   font-size: 12px;
 }
 .menu__nav a:hover {
-  background: var(--pink);
+  background: var(--green);
   color: var(--black);
 }
 .menu__side {
@@ -845,7 +845,7 @@ body.is-booted .preloader__bar {
 }
 
 /* ==========================================================================
-   Overlays: project gallery (black) + enquiry form (pink marble card)
+   Overlays: project gallery (black) + enquiry form
    ========================================================================== */
 .project,
 .modal {
@@ -864,13 +864,13 @@ body.is-booted .preloader__bar {
 }
 .project {
   --bg: var(--black);
-  --fg: var(--pink-pale);
-  --accent: var(--pink);
+  --fg: var(--pale);
+  --accent: var(--green);
   --on-accent: var(--black);
-  --muted: color-mix(in srgb, var(--pink-pale) 66%, var(--black));
-  --line: color-mix(in srgb, var(--pink-pale) 22%, var(--black));
+  --muted: color-mix(in srgb, var(--pale) 66%, var(--black));
+  --line: color-mix(in srgb, var(--pale) 22%, var(--black));
   background: var(--black);
-  color: var(--pink-pale);
+  color: var(--pale);
 }
 .project__inner {
   height: 100%;
@@ -904,7 +904,7 @@ body.is-booted .preloader__bar {
   max-height: 100%;
   width: auto;
   object-fit: contain;
-  border: 1px solid var(--pink);
+  border: 1px solid var(--green);
   border-radius: 2px;
 }
 .project.is-switching .project__frame img {
@@ -926,7 +926,7 @@ body.is-booted .preloader__bar {
   transition: background-color 0.2s, color 0.2s;
 }
 .project__nav:hover {
-  background: var(--pink);
+  background: var(--green);
   color: var(--black);
 }
 .project__info {
@@ -962,11 +962,11 @@ body.is-booted .preloader__bar {
   background: var(--line);
 }
 .project__dots button[aria-current='true'] {
-  background: var(--pink);
+  background: var(--green);
 }
 
 .modal {
-  background: rgba(7, 7, 8, 0.82);
+  background: rgba(4, 6, 8, 0.82);
   display: grid;
   place-items: center;
   padding: var(--gutter);
@@ -974,17 +974,17 @@ body.is-booted .preloader__bar {
 }
 .form {
   --fg: var(--black);
-  --bg: var(--pink);
+  --bg: var(--green);
   --accent: var(--black);
-  --on-accent: var(--pink);
-  --muted: rgba(7, 7, 8, 0.66);
-  --line: rgba(7, 7, 8, 0.3);
+  --on-accent: var(--green);
+  --muted: rgba(4, 6, 8, 0.66);
+  --line: rgba(4, 6, 8, 0.3);
   width: min(600px, 100%);
   min-height: 430px;
   display: grid;
   grid-template-rows: auto auto 1fr auto;
   padding: clamp(20px, 3vw, 34px);
-  background: var(--pink);
+  background: var(--green);
   color: var(--black);
   border-radius: 2px;
   transform: translateY(40px) rotate(-1.2deg);
@@ -1007,7 +1007,7 @@ body.is-booted .preloader__bar {
 }
 .form__bar i {
   height: 6px;
-  background: rgba(7, 7, 8, 0.16);
+  background: rgba(4, 6, 8, 0.16);
   position: relative;
   overflow: hidden;
 }
@@ -1119,7 +1119,7 @@ body.is-booted .preloader__bar {
 }
 .form__chips input:checked + span {
   background: var(--black);
-  color: var(--pink);
+  color: var(--green);
 }
 .form__chips input:focus-visible + span {
   outline: 2px solid var(--black);
@@ -1148,7 +1148,7 @@ body.is-booted .preloader__bar {
   transform: rotate(90deg) scale(1.3);
 }
 .form__chips--big input:checked + span::after {
-  background: var(--pink);
+  background: var(--green);
 }
 .form__foot {
   margin-top: 26px;
@@ -1192,7 +1192,7 @@ body.is-booted .preloader__bar {
   left: 14px;
   top: 14px;
   padding: 6px 10px;
-  background: var(--pink);
+  background: var(--green);
   color: var(--black);
   box-shadow: 0 0 0 1px var(--black);
   font-size: 13px;
@@ -1224,7 +1224,7 @@ body.has-pick {
   font-family: var(--font-pixel);
   font-weight: 900;
   text-transform: uppercase;
-  color: var(--pink);
+  color: var(--green);
   font-size: clamp(40px, 8vw, 96px);
   line-height: 0.9;
   margin-bottom: 40px;
@@ -1240,7 +1240,7 @@ body.has-pick {
   margin-bottom: 10px;
 }
 .legal mark {
-  background: var(--pink);
+  background: var(--green);
   color: var(--black);
   padding: 0 4px;
 }
@@ -1468,14 +1468,14 @@ body.has-pick {
 }
 
 /* ==========================================================================
-   Version 6: everything dark · flat pink accents · new start page
+   Version 6 layout (colours replaced in version 7)
    ========================================================================== */
 .work__card,
 .form {
-  background: var(--pink);
+  background: var(--green);
 }
 .work__list li.is-active button {
-  background: var(--pink);
+  background: var(--green);
   color: var(--black);
 }
 .work__list button::after {
@@ -1502,7 +1502,7 @@ body.has-pick {
 }
 .hero__meta li:nth-child(2) {
   color: var(--black);
-  background: var(--pink);
+  background: var(--green);
 }
 @media (min-width: 861px) {
   .hero__left {
@@ -1537,7 +1537,7 @@ body.has-pick {
   white-space: nowrap;
 }
 .hero__title span:last-child {
-  background: var(--pink);
+  background: var(--green);
   color: var(--black);
 }
 
@@ -1593,7 +1593,7 @@ body.has-pick {
   font-size: clamp(72px, 14.5vw, 250px);
   line-height: 0.8;
   letter-spacing: -0.02em;
-  color: var(--pink);
+  color: var(--green);
   white-space: nowrap;
   opacity: 0;
   transition: opacity 0.3s;
@@ -1639,7 +1639,7 @@ body.has-pick {
     line-height: 0.8;
   }
   .step-item .label {
-    color: var(--pink);
+    color: var(--green);
   }
 }
 
@@ -1651,4 +1651,159 @@ body.has-pick {
   translate: none;
   display: block;
   max-width: none;
+}
+
+/* ==========================================================================
+   Version 7: black, green and blue · the filmed avatar · grouped sections
+   ========================================================================== */
+:root {
+  --panel: #0a1014;
+}
+/* panels are dark; green is the one loud colour, blue the quiet second one */
+.work__card,
+.form {
+  --fg: var(--pale);
+  --bg: var(--panel);
+  --accent: var(--green);
+  --on-accent: var(--black);
+  --muted: color-mix(in srgb, var(--pale) 64%, var(--panel));
+  --line: color-mix(in srgb, var(--pale) 18%, var(--panel));
+  background: var(--panel);
+  color: var(--pale);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.work__card .btn,
+.form .btn {
+  background: var(--green);
+  color: var(--black);
+}
+.work__card .btn:hover,
+.form .btn:hover {
+  background: var(--pale);
+  color: var(--black);
+}
+.work__card .label,
+.form .label b {
+  color: var(--blue);
+}
+.form {
+  transform: translateY(24px);
+}
+.work__list li.is-active button {
+  background: var(--green);
+  color: var(--black);
+}
+.hero__meta li:nth-child(2) {
+  background: var(--blue);
+  color: var(--black);
+}
+.hero__title span:last-child {
+  background: var(--green);
+  color: var(--black);
+}
+
+/* ---------- who for + process: one screen each, everything comes in together and stays ---------- */
+.steps__dots {
+  display: none;
+}
+.steps__grid {
+  position: absolute;
+  left: 0;
+  bottom: 8px;
+  width: min(760px, 58vw);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.js-process .steps__grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.steps__grid .step-item {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  width: auto;
+  padding: clamp(14px, 1.5vw, 22px);
+  background: var(--black);
+  visibility: visible;
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.35s,
+    transform 0.6s var(--ease);
+}
+.steps.is-in .step-item {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.5s calc(0.12s + var(--i) * 0.07s),
+    transform 0.8s var(--ease) calc(0.12s + var(--i) * 0.07s);
+}
+/* five sectors: the last one spans the row */
+.js-sectors .step-item:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.steps__grid .step-item .label {
+  color: var(--blue);
+}
+.steps__grid .step-item .label b {
+  color: var(--green);
+}
+.steps__grid .step-item h3 {
+  font-size: clamp(18px, 1.55vw, 26px);
+  margin: 8px 0 8px;
+}
+.steps__grid .step-item p:last-child {
+  font-size: clamp(13px, 0.95vw, 15px);
+  line-height: 1.45;
+}
+.js-process .step-item h3 {
+  font-size: clamp(22px, 2vw, 32px);
+}
+.bigword {
+  color: var(--green);
+}
+
+@media (max-width: 860px) {
+  .steps__grid,
+  .js-process .steps__grid {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    grid-template-columns: 1fr;
+  }
+  .steps__grid {
+    left: calc(var(--gutter) * -1);
+    right: calc(var(--gutter) * -1);
+    bottom: calc(var(--gutter) * -1);
+  }
+  .steps__grid .step-item {
+    left: auto;
+    right: auto;
+    bottom: auto;
+    border-top: 0;
+    padding: 11px var(--gutter);
+  }
+  .steps__grid .step-item h3 {
+    font-size: 17px;
+    margin: 4px 0;
+  }
+  .steps__grid .step-item p:last-child {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .js-sectors .step-item p:last-child {
+    display: none; /* five on one phone screen: name and promise only */
+  }
+  .bigword {
+    font-size: 19vw;
+  }
+}
+@media (max-width: 860px) and (max-height: 700px) {
+  .js-process .step-item p:last-child {
+    display: none;
+  }
 }

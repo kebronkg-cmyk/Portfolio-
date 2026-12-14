@@ -22,41 +22,40 @@ const preloader = createPreloader();
 const cursor = createCursor();
 const imageUrls = (i) => projects[i].images.map((f) => `${BASE}projects/${projects[i].slug}/${f}`);
 
-/* The sign he holds up at the end: black, with the invitation in pink. */
-function contactSheet(mobile) {
+/* What is on the card he brings to the camera at the end: the invitation. */
+function contactSheet() {
   const c = document.createElement('canvas');
-  c.width = mobile ? 900 : 1600;
-  c.height = mobile ? 1500 : 1000;
+  c.width = c.height = 1000;
   const ctx = c.getContext('2d');
   const W = c.width,
     H = c.height;
   const k = copy[lang];
-  ctx.fillStyle = '#070708';
+  ctx.fillStyle = '#040608';
   ctx.fillRect(0, 0, W, H);
-  const m = W * 0.07;
-  ctx.fillStyle = '#ffccd8';
-  ctx.font = `500 ${W * (mobile ? 0.03 : 0.019)}px "Geist Mono", monospace`;
+  const m = W * 0.08;
+  ctx.fillStyle = '#6b99ff';
+  ctx.font = `500 ${W * 0.032}px "Geist Mono", monospace`;
   ctx.textBaseline = 'top';
   ctx.fillText(`${k.contactLabel} — ${site.logo}`.toUpperCase(), m, m);
   ctx.textAlign = 'right';
   ctx.fillText('→', W - m, m);
   ctx.textAlign = 'left';
-  let size = mobile ? W * 0.15 : W * 0.105;
+  let size = W * 0.13;
   const font = () => (ctx.font = `680 ${size}px "Geist Variable", sans-serif`);
   font();
   const widest = Math.max(...k.contactTitle.map((l) => ctx.measureText(l).width));
   if (widest > W - m * 2) size *= (W - m * 2) / widest;
   font();
   ctx.textBaseline = 'alphabetic';
-  const y0 = H * (mobile ? 0.44 : 0.52);
+  const y0 = H * 0.5;
   k.contactTitle.forEach((l, i) => {
-    ctx.fillStyle = i === k.contactTitle.length - 1 ? '#ffccd8' : '#fde6ea';
-    ctx.fillText(l, m - size * 0.04, y0 + i * size * 1.02);
+    ctx.fillStyle = i === k.contactTitle.length - 1 ? '#8df0c2' : '#e6f5ef';
+    ctx.fillText(l, m - size * 0.04, y0 + i * size * 1.04);
   });
-  ctx.fillStyle = '#fde6ea';
-  ctx.globalAlpha = 0.7;
-  ctx.font = `400 ${W * (mobile ? 0.042 : 0.022)}px "Geist Variable", sans-serif`;
-  ctx.fillText(k.contactSub, m, H - m - W * 0.01);
+  ctx.fillStyle = '#e6f5ef';
+  ctx.globalAlpha = 0.72;
+  ctx.font = `400 ${W * 0.036}px "Geist Variable", sans-serif`;
+  ctx.fillText(k.contactSub, m, H - m);
   ctx.globalAlpha = 1;
   return c;
 }
@@ -65,9 +64,7 @@ function contactSheet(mobile) {
    Layout: section lengths follow the amount of content
    --------------------------------------------------------------------------- */
 const N = projects.length;
-const counts = { sectors: copy[lang].sectors.length, process: copy[lang].process.length };
-$('.sec--work').style.setProperty('--len', 40 + N * 190);
-$('.sec--sectors').style.setProperty('--len', 60 + counts.sectors * 62);
+$('.sec--work').style.setProperty('--len', 40 + N * 170);
 $('.js-card-total').textContent = pad(N);
 
 /* ---------------------------------------------------------------------------
@@ -99,7 +96,6 @@ addEventListener('resize', () => {
 let stage = null;
 let current = 'hero';
 let activeProject = 0;
-const shownIndex = { sectors: -2, process: -2 };
 const progress = { hero: 0, pitch: 0, work: 0, sectors: 0, process: 0, contact: 0 };
 
 const fade = (p, a, b, edge = 0.05) => clamp((p - a) / edge) * clamp((b - p) / edge);
@@ -110,27 +106,16 @@ function reveal(el, o, dist = 20) {
   el.style.visibility = o < 0.01 ? 'hidden' : '';
 }
 
-/* Which item of a "one at a time" section is up — same timing as the swarm in gl/stage.js */
-function slot(p, n, inAt, outAt) {
-  const u = ramp(p, inAt, outAt) * (n + 1);
-  const i = Math.min(n, Math.floor(u));
-  const f = u - i;
-  if (i === n) return f < 0.2 ? n - 1 : -1; // last one leaves
-  return f > 0.2 ? i : i - 1;
-}
-function setItems(key, root, idx) {
-  if (shownIndex[key] === idx) return;
-  shownIndex[key] = idx;
-  $$(`${root} [data-index]`).forEach((el) => el.classList.toggle('is-active', +el.dataset.index === idx));
-  $$(`${root} .steps__dots li`).forEach((el, i) => el.classList.toggle('is-active', i === idx));
-  const dots = $(`${root} .steps__dots`);
-  if (dots) dots.style.opacity = idx < 0 ? 0 : 1;
-  // the big pixel word scrambles into the new one
-  const big = $(`${root} .js-bigword`);
-  if (big) {
-    big.classList.toggle('is-on', idx >= 0);
-    if (idx >= 0) scramble(big, copy[lang][key][idx].word);
-  }
+/* "Who for" and "process": the whole topic comes in at once (staggered) and stays. */
+const groupOn = { sectors: null, process: null };
+function setGroup(key, root, on) {
+  if (groupOn[key] === on) return;
+  groupOn[key] = on;
+  const el = $(root);
+  el.classList.toggle('is-in', on);
+  const big = $('.js-bigword', el);
+  big.classList.toggle('is-on', on);
+  if (on) scramble(big, t(lang, key + 'Label').toUpperCase());
 }
 
 function update(scroll, velocity) {
@@ -141,15 +126,15 @@ function update(scroll, velocity) {
   }
   const is = (n) => current === n;
 
-  $$('.sec--hero .js-reveal').forEach((el) => reveal(el, is('hero') ? 1 - clamp((progress.hero - 0.3) / 0.25) : 0, -20));
+  $$('.sec--hero .js-reveal').forEach((el) => reveal(el, is('hero') ? 1 - clamp((progress.hero - 0.1) / 0.4) : 0, -20));
 
-  setItems('sectors', '.js-sectors', is('sectors') ? slot(progress.sectors, counts.sectors, 0.03, 1) : -1);
-  setItems('process', '.js-process', is('process') ? slot(progress.process, counts.process, 0.03, 1) : -1);
+  setGroup('sectors', '.js-sectors', is('sectors'));
+  setGroup('process', '.js-process', is('process'));
 
   const inWork = is('work') ? fade(progress.work, 0.012, 0.988, 0.02) : 0;
   $$('.js-work-ui').forEach((el) => reveal(el, inWork));
 
-  const cO = is('contact') ? clamp((progress.contact - 0.5) / 0.15) : 0;
+  const cO = is('contact') ? clamp((progress.contact - 0.55) / 0.15) : 0;
   reveal($('.js-contact'), cO);
   reveal($('.js-footer'), is('contact') ? clamp((progress.contact - 0.6) / 0.2) : 0, 0);
 
@@ -168,7 +153,7 @@ function raf(time) {
 requestAnimationFrame(raf);
 
 /* anchors: land inside each section where its content is up */
-const LAND = { hero: 0, work: 0.02, sectors: 0.14, process: 0.2, contact: 0.8 };
+const LAND = { hero: 0, work: 0.02, sectors: 0.3, process: 0.3, contact: 0.85 };
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]');
   if (!a) return;
@@ -204,7 +189,7 @@ document.addEventListener('click', (e) => {
   if (!b) return;
   const s = sections.find((x) => x.name === 'work');
   // land where this project's poster is held out
-  lenis.scrollTo(s.top + s.len * ((+b.dataset.index + 0.78) / N), { duration: 2 });
+  lenis.scrollTo(s.top + s.len * ((+b.dataset.index + 0.66) / N), { duration: 2 });
 });
 $('.js-card-open').addEventListener('click', () => openProject(activeProject));
 
@@ -393,10 +378,10 @@ $('.js-lang').addEventListener('click', (e) => {
   setLangStored(lang);
   applyLang(lang);
   setActive(activeProject);
-  Object.keys(shownIndex).forEach((k) => (shownIndex[k] = -2));
+  Object.keys(groupOn).forEach((k) => (groupOn[k] = null));
   tick();
   showStep(step, false);
-  stage?.setContactSheet(contactSheet(isMobile()));
+  stage?.setContactSheet(contactSheet());
   stage?.setStatement(copy[lang].statement.words);
   stage?.glitch(1);
   update(lenis.scroll, 0);
@@ -464,16 +449,15 @@ async function boot() {
       stage = await createStage({
         canvas: $('#gl'),
         projects,
-        sheets: projects.map((p) => `${BASE}projects/${p.slug}/${mobile ? 'm.jpg' : p.images[0]}`),
-        contactSheet: contactSheet(mobile),
+        base: BASE,
+        // the card he holds is almost square: the tall picture of each site fits it best
+        sheets: projects.map((p) => `${BASE}projects/${p.slug}/m.jpg`),
+        contactSheet: contactSheet(),
         words: site.wallWords,
-        photo: `${BASE}avatar.jpg`,
-        body: `${BASE}avatar-body.png`,
         statement: copy[lang].statement.words,
         mobile,
         reducedMotion: reduced,
         instant: debug, // ?debug: skip the print-in so screenshots are deterministic
-        hq: new URLSearchParams(location.search).has('hq'),
         onProgress: (p) => preloader.set(0.2 + p * 0.78),
       });
       stage.onActive = (i) => setActive(i);

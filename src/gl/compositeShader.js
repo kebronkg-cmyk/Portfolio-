@@ -8,47 +8,45 @@ const CAMERA_GLSL = /* glsl */ `
   }
 `;
 
-/* Full-resolution picture: the wall behind the avatar (a quadtree of nested
-   rectangles that also spells the big words; or flowing pink marble), the
-   avatar printed in phosphor scanlines, and the poster in his hands.
-   Writes real depth so the particle swarm can pass in front of and behind it. */
+/* Full-resolution picture: the wall (a quadtree of nested rectangles that also
+   spells the big words), the filmed cut-out of him standing in front of it, and
+   whatever is on the card in his hands. Writes real depth so the glyph swarm can
+   pass in front of and behind him. */
 export const COMPOSITE_FRAG = /* glsl */ `
   precision highp float;
   ${CAMERA_GLSL}
-  uniform sampler2D tFig;
+  uniform sampler2D tFrameA;
+  uniform sampler2D tFrameB;
+  uniform float uMix;
+  uniform vec4 uFigRect;      // x, y (lower left), w, h of the film in the world (z = 0)
+  uniform mat3 uCard;         // frame uv (y down) -> card uv
+  uniform float uCardOn;
   uniform sampler2D tSheet;
+  uniform float uSheetAspect;
+  uniform float uCardAspect;
+  uniform float uHover;
   uniform sampler2D tWords;
   uniform vec2 uRes;
-  uniform vec2 uFigRes;
-  uniform float uPitch;       // scanline pitch in px
-  uniform mat4 uSheetInv;
-  uniform vec2 uSheetSize;
-  uniform float uSheetOn;
-  uniform float uHover;
   uniform float uGlow;        // 0…1: how alive the wall's grid is (rises in the work section)
   uniform float uFigDim;
   uniform vec4 uWordsRect;    // x, y (lower left), w, h on the wall
   uniform float uWordsOn;
   uniform float uWallZ;
-  uniform float uMaxT;
   uniform float uNear;
   uniform float uFar;
   uniform float uIntro;
   uniform float uTime;
 
-  const vec3 INK = vec3(.027, .027, .031);
-  const vec3 PINK = vec3(1., .8, .847);
-  const vec3 PALE = vec3(.992, .902, .918);
-  const vec3 DEEP = vec3(.996, .718, .788);
+  const vec3 INK = vec3(.016, .024, .031);
+  const vec3 GREEN = vec3(.553, .941, .761);
+  const vec3 BLUE = vec3(.42, .6, 1.);
+  const vec3 NAVY = vec3(.05, .105, .24);
+  const vec3 PALE = vec3(.9, .965, .94);
 
   float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-  float sdRound(vec2 p, vec2 b, float r) {
-    vec2 q = abs(p) - b + r;
-    return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r;
-  }
 
   // ---- quadtree wall: cells split where the words' edges are (and here and there at random)
-  vec3 wall(vec2 p, out float lit) {
+  vec3 wall(vec2 p) {
     float size = 2.4;
     vec2 cell;
     float cov = 0.;
@@ -72,13 +70,13 @@ export const COMPOSITE_FRAG = /* glsl */ `
     float edge = 1. - smoothstep(lw * .5, lw, d);
     float id = hash(cell * 1.37 + size);
     float fill = step(.5, cov);
-    // letters: solid pink blocks that breathe a little; elsewhere a few dim cells
-    float flick = .82 + .18 * sin(uTime * (1. + id * 3.) + id * 40.);
-    float body = fill * flick + (1. - fill) * step(.93, id) * .07;
-    lit = fill;
-    float scan = smoothstep(.9, 0., abs(fract(p.y * .06 - uTime * .07) - .5) * 9.);
-    float grid = edge * mix(.16, .0, fill) * (1. + uGlow * 1.4 + scan * 1.6);
-    vec3 col = INK + PINK * (body * (1. - edge * .55) * (1. + scan * .25) + grid) + PINK * scan * (1. - fill) * step(.8, id) * .1;
+    // letters: deep blue blocks that breathe a little; elsewhere a few dim cells
+    float flick = .85 + .15 * sin(uTime * (.6 + id * 1.6) + id * 40.);
+    float body = fill * flick + (1. - fill) * step(.94, id) * .18;
+    float scan = smoothstep(.9, 0., abs(fract(p.y * .05 - uTime * .05) - .5) * 9.);
+    vec3 col = INK + NAVY * body * (1. - edge * .5) * .95;
+    col += mix(BLUE * .22, GREEN * .5, fill) * edge * (.5 + uGlow * .9 + scan * 1.2) * mix(1., .55, fill);
+    col += GREEN * scan * (1. - fill) * step(.82, id) * .05;
     return col;
   }
 
@@ -96,59 +94,55 @@ export const COMPOSITE_FRAG = /* glsl */ `
     // ---- the wall
     float tW = (uWallZ - uCamPos.z) / rd.z;
     vec2 wp = uCamPos.xy + rd.xy * tW;
-    float lit;
-    vec3 col = wall(wp, lit);
+    vec3 col = wall(wp);
     float tBest = 1e9;
 
-    // ---- avatar: phosphor scanlines, thicker where the picture is brighter
-    vec4 fig = texture2D(tFig, suv);
-    vec4 figN = texelFetch(tFig, ivec2(clamp(suv * uFigRes, vec2(0.), uFigRes - 1.)), 0);
-    float fa = smoothstep(.4, .6, fig.a);
-    float row = suv.y + hash(vec2(floor(px.x / 6.), 3.)) * .05;
-    fa *= step(1. - uIntro * 1.1, 1. - row);          // prints itself from the top on load
-    if (fa > .001) {
-      float lum = clamp(fig.r / max(fig.a, .001), 0., 1.) * uFigDim;
-      float ph = fract(px.y / uPitch) - .5;
-      float w = .5 * pow(lum, .7) * 1.08;
-      float aa = 1. / uPitch;
-      float line = smoothstep(w + aa, w - aa, abs(ph));
-      float mask = .88 + .12 * sin(px.x * 2.094);
-      vec3 light = mix(DEEP, PALE, smoothstep(.2, .9, lum));
-      vec3 fc = INK + light * (line * (.5 + .7 * lum) + lum * lum * .1) * mask;
-      col = mix(col, fc, fa);
-      if (figN.a > .5) tBest = (figN.g * 255. * 256. + figN.b * 255.) / 65535. * uMaxT;
-      else tBest = min(tBest, uMaxT * .6);
-    }
+    // ---- him: the film on a plane at z = 0
+    float tF = -uCamPos.z / rd.z;
+    vec2 fp = uCamPos.xy + rd.xy * tF;
+    vec2 fuv = (fp - uFigRect.xy) / uFigRect.zw;     // y up
+    if (tF > 0. && fuv.x > 0. && fuv.x < 1. && fuv.y > 0. && fuv.y < 1.) {
+      vec2 tuv = vec2(fuv.x, 1. - fuv.y);             // y down, as the frames are stored
+      vec4 fa = texture2D(tFrameA, tuv);
+      vec4 fb = texture2D(tFrameB, tuv);
+      vec4 fr = mix(fa, fb, uMix);
+      // the legs are cut by the frame: let them sink into the dark instead
+      float alpha = fr.a * smoothstep(.0, .2, fuv.y);
+      alpha *= step(1. - uIntro * 1.15, 1. - suv.y + hash(vec2(floor(px.x / 5.), 3.)) * .06); // prints in from the top
+      if (alpha > .003) {
+        float lum = fr.r;
+        // grade: black → deep blue → pale with a breath of green
+        float l = pow(clamp((lum - .06) / .94, 0., 1.), .82);
+        vec3 fc = mix(INK, NAVY * 2.2, smoothstep(0., .22, l));
+        fc = mix(fc, mix(BLUE, PALE, .35) * .8, smoothstep(.18, .5, l));
+        fc = mix(fc, PALE, smoothstep(.45, .92, l));
+        // a fine raster, like a monitor showing the picture
+        float sl = .5 + .5 * sin(px.y * 2.094);
+        fc *= .9 + .1 * sl;
+        fc *= uFigDim;
 
-    // ---- poster (exact, full resolution, two-sided)
-    vec3 lo = (uSheetInv * vec4(uCamPos, 1.)).xyz;
-    vec3 ld = mat3(uSheetInv) * rd;
-    float tS = -lo.z / ld.z;
-    vec2 pl = lo.xy + ld.xy * tS;
-    float sd = sdRound(pl, uSheetSize * .5, .014);
-    float aa2 = fwidth(sd) * 1.2;
-    float sheetA = (1. - smoothstep(-aa2, aa2, sd)) * step(0., tS) * uSheetOn;
-    if (sheetA > .001 && tS < tBest) {
-      vec2 uv = pl / uSheetSize + .5;
-      vec3 sc;
-      if (lo.z > 0.) {
-        sc = texture2D(tSheet, uv).rgb;
-        sc = mix(sc, vec3(1.), uHover * .05);
-      } else {
-        // the back: pink paper with a black frame and a mark
-        sc = PINK;
-        float fr = abs(sdRound(pl, uSheetSize * .5 - .07, .0)) - .006;
-        sc = mix(sc, INK, 1. - smoothstep(0., aa2, fr));
-        vec2 m = abs(pl) - vec2(.11);
-        sc = mix(sc, INK, 1. - smoothstep(0., aa2, max(m.x, m.y)));
-        vec2 m2 = abs(pl) - vec2(.05);
-        sc = mix(sc, PINK, 1. - smoothstep(0., aa2, max(m2.x, m2.y)));
+        // the card: pure black in the film means "card" – put the project there
+        float isCard = (1. - smoothstep(.012, .045, lum)) * uCardOn;
+        if (isCard > .001) {
+          vec3 cq = uCard * vec3(tuv, 1.);
+          vec2 cu = cq.xy / cq.z;
+          float inside = step(0., cu.x) * step(cu.x, 1.) * step(0., cu.y) * step(cu.y, 1.);
+          // the screenshot covers the card: cropped to its shape, kept to the top (the page's hero)
+          vec2 su = cu;
+          float k = uCardAspect / uSheetAspect;
+          if (k < 1.) su.x = (cu.x - .5) * k + .5;
+          else su.y = cu.y / k;
+          vec3 sc = texture2D(tSheet, vec2(su.x, 1. - su.y)).rgb;
+          sc = mix(sc, vec3(1.), uHover * .06);
+          // a thin green edge, like a lit screen
+          vec2 e = min(cu, 1. - cu);
+          float rim = 1. - smoothstep(.0, .012, min(e.x, e.y));
+          sc = mix(sc, GREEN, rim * .8);
+          fc = mix(fc, sc * mix(.5, 1., uFigDim), isCard * inside);
+        }
+        col = mix(col, fc, alpha);
+        if (alpha > .5) tBest = tF;
       }
-      // rim: pink on black, black on pink
-      float rim = smoothstep(aa2 * 3., 0., abs(sd + aa2 * 1.5));
-      sc = mix(sc, PINK, rim);
-      col = mix(col, sc, sheetA);
-      tBest = tS;
     }
 
     gl_FragColor = vec4(col, 1.);

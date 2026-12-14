@@ -10,17 +10,21 @@
 - Einmalige Einstellungen (erledigt): Pages-Source „GitHub Actions“; Environment `github-pages`
   erlaubt `claude/**`.
 
-## Design-Leitplanken (vom User, Stand Version 6)
-- **Alles dunkel**: Schwarz als Basis, Akzente in Weiß und seinem Rosa (`#ffccd8`). Kein Marmor, keine Verläufe.
-- Avatar = er selbst: Kopf, Hals, Oberkörper sind sein ausgeschnittenes Foto als Relief
-  (`public/avatar.jpg` + `public/avatar-body.png`), nur Arme/Hände sind modelliert. Muss wie ein
-  normaler Mensch mit echten Proportionen aussehen.
-- Plakate: **nur die Pizza (Projekt 1) kreist auf dem Finger**; die anderen holt er von rechts
-  oder hebt sie mit Bücken von unten hoch (`entrance` pro Projekt in `content.js` überschreibbar).
+## Design-Leitplanken (vom User, Stand Version 7)
+- **Alles dunkel**: Schwarz als Basis, Akzente **Grün `#8df0c2` und Blau `#6b99ff`**.
+  Magenta/Rosa ist raus („sehr hässlich“). Kein Marmor, keine Verläufe. Wand-Hintergrund bleibt.
+- Animationen zurückhaltend und seriös. Inhalte eines Themas kommen **zusammen** rein und bleiben
+  („Für wen“ und „Ablauf“ je ein Bildschirm), nicht jedes Element einzeln. Kein Extra-Scroll nach dem Hero.
+- Avatar = **sein Video** (IMG_2049.mp4), Frame für Frame ausgeschnitten (BiRefNet), grau abgelegt in
+  `public/clips/<d|m>/<szene>/NNN.webp` + `public/clips/clips.json` (Ecken der schwarzen Karte pro Frame).
+  Scroll gibt nur das Ziel vor; der Abspielkopf läuft in natürlicher Geschwindigkeit hin (`gl/footage.js`).
+  Auf die schwarze Karte in seiner Hand wird das Projekt projiziert (reines Schwarz im Frame = Karte).
+- Szenen: idle (Hero), spin (Pizza balanciert auf dem Finger), side (holt sie von rechts),
+  catch (fängt sie von oben, lächelt), flip (dreht sie um), walk (kommt mit der Karte nah ran = Kontakt).
+  Zuordnung pro Projekt über `clip` in `content.js`; Halte-Zeitpunkte in `HOLD` in `gl/stage.js`.
 - Partikel („Nanobots“) **nur einmal**: Zeichen-Chaos, das sich von selbst zu einem Satz formt.
   Aussage ernsthaft und vertrauensbildend, keine flapsigen Sprüche.
-- Muss so flüssig laufen wie Version 1: keine teuren Berechnungen pro Bildpunkt für den Avatar
-  (deshalb normale Geometrie statt Raymarching). Handy zuerst prüfen.
+- Muss so flüssig laufen wie Version 1: keine teuren Berechnungen pro Bildpunkt. Handy zuerst prüfen.
 - Vibe von Version 1 / Referenz: Röhren-Look, flackernde Zeichen, Wand aus verschachtelten Rechtecken.
 - Ziel der Seite: Anfragen (Formular in drei Schritten). Projekte nur als beste Ausschnitte.
 - Installierte Skills (`.claude/skills/`): Emil Kowalskis Animations-Skills und Impeccable.

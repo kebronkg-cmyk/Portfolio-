@@ -13,7 +13,6 @@ export function createPost(renderer, texture) {
       uVelocity: { value: 0 },
       uFlash: { value: 0 },
       uPower: { value: 1 },
-      uPink: { value: 0 },
       uQuality: { value: 1 },
     },
     vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
@@ -27,7 +26,6 @@ export function createPost(renderer, texture) {
       uniform float uVelocity;
       uniform float uFlash;
       uniform float uPower;
-      uniform float uPink;
       uniform float uQuality;
       varying vec2 vUv;
       float h11(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
@@ -40,7 +38,7 @@ export function createPost(renderer, texture) {
       }
       void main() {
         float t = uTime;
-        float g = clamp(uGlitch + abs(uVelocity) * .25, 0., 1.5);
+        float g = clamp(uGlitch + abs(uVelocity) * .15, 0., 1.2);
         vec2 uv = barrel(vUv, uDistort);
 
         // slice glitch: horizontal bands jump sideways for a moment
@@ -67,22 +65,22 @@ export function createPost(renderer, texture) {
             float a = float(i) * 1.0472;
             b += texture2D(tScene, uv + vec2(cos(a), sin(a)) * 4. / uRes).rgb;
           }
-          col += max(b / 6. - .5, 0.) * .4 * (1. - uPink);
+          col += max(b / 6. - .5, 0.) * .35;
         }
 
         // faint scanlines + grain
         float sl = .5 + .5 * sin(vUv.y * uRes.y * 2.094);
-        col *= mix(1., .9 + .1 * sl, mix(.8, .35, uPink));
-        col += (h21(vUv * uRes + fract(t * 61.) * 100.) - .5) * mix(.06, .035, uPink);
+        col *= mix(1., .9 + .1 * sl, .8);
+        col += (h21(vUv * uRes + fract(t * 61.) * 100.) - .5) * .05;
 
         // outside the tube + vignette
-        vec3 edgeCol = mix(vec3(0.), vec3(.93, .66, .73), uPink);
+        vec3 edgeCol = vec3(0.);
         vec2 o = step(vec2(0.), uv) * step(uv, vec2(1.));
         col = mix(edgeCol, col, o.x * o.y);
         float vig = smoothstep(1.02, .3, length((vUv - .5) * vec2(1., 1.15)));
         col = mix(edgeCol, col, mix(.62, 1., vig));
 
-        col = mix(col, vec3(1., .86, .9), uFlash);
+        col = mix(col, vec3(.85, 1., .93), uFlash);
         gl_FragColor = vec4(col * uPower, 1.);
       }
     `,

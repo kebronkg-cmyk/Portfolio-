@@ -149,7 +149,7 @@ export function createParticles({ count }) {
         vec2 q = abs(gl_PointCoord - .5);
         float block = 1. - smoothstep(.34, .5, max(q.x, q.y));
         float m = mix(glyph, block, vSolid);
-        vec3 col = mix(vec3(.996, .718, .788), vec3(1., .96, .97), mix(vR, 1., vSolid * .5));
+        vec3 col = mix(mix(vec3(.42, .6, 1.), vec3(.553, .941, .761), step(.5, vR)), vec3(.9, .965, .94), vSolid * .7);
         gl_FragColor = vec4(col, m * vA);
         if (gl_FragColor.a < .02) discard;
       }

@@ -1,6 +1,6 @@
 # Briefing – was noch von dir kommt
 
-Stand: Version 5 (Schwarz/Pink, du als Avatar). Alles Folgende steht in
+Stand: Version 7 (Schwarz/Grün/Blau, dein Video als Avatar). Alles Folgende steht in
 `src/content.js` oder ist eine Datei in `public/`.
 
 ## Offen
@@ -18,11 +18,10 @@ Stand: Version 5 (Schwarz/Pink, du als Avatar). Alles Folgende steht in
 
 ## Bilder austauschen
 
-- **Avatar**: `public/avatar.jpg` (577 × 1024, Graustufen). Das Bild wird von vorn auf Kopf und
-  Oberkörper gelegt. Ein neues Bild muss denselben Ausschnitt haben (Augen bei x 300 / y 262,
-  Ohr zu Ohr ca. 180 px), sonst sitzt das Gesicht schief – sag mir Bescheid, ich richte es aus.
-- **Projekte**: `public/projects/<slug>/01.jpg` (quer, 1600 × 1000) ist das Plakat am Desktop,
-  `m.jpg` (hoch, 780 × 1300) das Plakat am Handy, `02.jpg`, `03.jpg` … erscheinen in der Galerie.
+- **Avatar**: dein Video, freigestellt in `public/clips/`. Neue Szenen? Video schicken (ruhige Kamera,
+  schwarze Karte gut sichtbar halten); die Skripte in `tools/video/` machen daraus die Bilder.
+- **Projekte**: `public/projects/<slug>/m.jpg` (hoch, 780 × 1300) erscheint auf der Karte in deiner Hand,
+  `01.jpg`, `02.jpg`, `03.jpg` … in der Galerie.
 
 ## Texte
 

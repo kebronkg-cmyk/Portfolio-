@@ -34,7 +34,7 @@
 
     <main id="top" class="scroller">
       <!-- 1 · HERO -->
-      <section class="sec sec--hero" data-section="hero" style="--len: 110">
+      <section class="sec sec--hero" data-section="hero" style="--len: 100">
         <div class="sticky">
           <div class="hero">
             <ul class="hero__meta js-reveal js-hero-meta" aria-hidden="true"></ul>
@@ -54,19 +54,14 @@
         </div>
       </section>
 
-      <!-- 2 · PITCH: the swarm writes the words, one sentence underneath -->
-      <section class="sec sec--pitch" data-section="pitch" style="--len: 200">
+      <!-- 3 · WORK -->
+      <section id="work" class="sec sec--work" data-section="work">
         <div class="sticky">
+          <div class="show js-show" aria-hidden="true"></div>
           <div class="pitch">
             <h2 class="sr-only js-statement-words"></h2>
             <p class="pitch__line js-statement-text"></p>
           </div>
-        </div>
-      </section>
-
-      <!-- 3 · WORK -->
-      <section id="work" class="sec sec--work" data-section="work">
-        <div class="sticky">
           <div class="work">
             <div class="work__head js-work-ui">
               <p class="label" data-i18n="workLabel"></p>
@@ -85,25 +80,28 @@
       </section>
 
       <!-- 4 · WHO FOR -->
-      <section id="sectors" class="sec sec--sectors" data-section="sectors" style="--len: 140">
+      <section id="sectors" class="sec sec--sectors" data-section="sectors" style="--len: 100">
         <div class="sticky">
           <div class="steps js-sectors"><p class="bigword js-bigword" aria-hidden="true"></p></div>
         </div>
       </section>
 
       <!-- 5 · PROCESS -->
-      <section id="process" class="sec sec--process" data-section="process" style="--len: 140">
+      <section id="process" class="sec sec--process" data-section="process" style="--len: 100">
         <div class="sticky">
           <div class="steps js-process"><p class="bigword js-bigword" aria-hidden="true"></p></div>
         </div>
       </section>
 
       <!-- 6 · CONTACT -->
-      <section id="contact" class="sec sec--contact" data-section="contact" style="--len: 200">
+      <section id="contact" class="sec sec--contact" data-section="contact" style="--len: 100">
         <div class="sticky">
           <h2 class="sr-only js-contact-title"></h2>
           <div class="contact js-contact">
-            <button class="btn btn--lg js-form-open"><span data-i18n="cta"></span><i class="arrow" aria-hidden="true"></i></button>
+            <p class="label contact__label js-contact-label"></p>
+            <p class="contact__title js-contact-big"></p>
+            <p class="contact__sub js-contact-sub"></p>
+            <button class="btn btn--lg contact__btn js-form-open"><span data-i18n="cta"></span><i class="arrow" aria-hidden="true"></i></button>
           </div>
           <footer class="footer js-footer">
             <ul class="footer__social js-socials"></ul>

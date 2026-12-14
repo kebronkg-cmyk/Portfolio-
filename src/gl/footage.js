@@ -157,7 +157,7 @@ export async function createFootage({ base, mobile, onFirst }) {
         cut = true;
       } else if (target.loop) {
         const d = clips[c].dur;
-        const ph = (time * 0.55) % (2 * d);
+        const ph = time % (2 * d);
         head.t = ph < d ? ph : 2 * d - ph;
       } else {
         const diff = target.t - head.t;

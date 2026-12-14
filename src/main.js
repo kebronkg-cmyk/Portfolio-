@@ -1,4 +1,3 @@
-import Lenis from 'lenis';
 import { site, projects, copy } from './content.js';
 import { applyLang, getLang, setLangStored, t } from './ui/i18n.js';
 import { createPreloader } from './ui/preloader.js';
@@ -9,7 +8,6 @@ const BASE = import.meta.env.BASE_URL;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const ramp = (x, a, b) => clamp((x - a) / (b - a));
 const pad = (n) => String(n).padStart(2, '0');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isMobile = () => innerWidth < 860;
@@ -22,60 +20,40 @@ const preloader = createPreloader();
 const cursor = createCursor();
 const imageUrls = (i) => projects[i].images.map((f) => `${BASE}projects/${projects[i].slug}/${f}`);
 
-/* What is on the card he brings to the camera at the end: the invitation. */
-function contactSheet() {
-  // landscape like the card in his hands; wide side margins so his fingers never cover the words
-  const c = document.createElement('canvas');
-  c.width = 1400;
-  c.height = 1000;
-  const ctx = c.getContext('2d');
-  const W = c.width,
-    H = c.height;
-  const k = copy[lang];
-  ctx.fillStyle = '#040608';
-  ctx.fillRect(0, 0, W, H);
-  const mx = W * 0.17;
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#6b99ff';
-  ctx.font = `500 ${H * 0.04}px "Geist Mono", monospace`;
-  ctx.textBaseline = 'top';
-  ctx.fillText(`${k.contactLabel} — ${site.logo}`.toUpperCase(), W / 2, H * 0.12);
-  let size = H * 0.15;
-  const font = () => (ctx.font = `680 ${size}px "Geist Variable", sans-serif`);
-  font();
-  const widest = Math.max(...k.contactTitle.map((l) => ctx.measureText(l).width));
-  if (widest > W - mx * 2) size *= (W - mx * 2) / widest;
-  font();
-  ctx.textBaseline = 'middle';
-  const n = k.contactTitle.length;
-  const y0 = H * 0.55 - ((n - 1) * size * 1.04) / 2;
-  k.contactTitle.forEach((l, i) => {
-    ctx.fillStyle = i === n - 1 ? '#8df0c2' : '#e6f5ef';
-    ctx.fillText(l, W / 2, y0 + i * size * 1.04);
-  });
-  return c;
-}
-
 /* ---------------------------------------------------------------------------
-   Layout: section lengths follow the amount of content
+   Layout: one screen per step. "Work" holds every project plus the one sentence.
    --------------------------------------------------------------------------- */
 const N = projects.length;
-$('.sec--work').style.setProperty('--len', 40 + N * 170);
+// the sentence sits between the second and the third project
+const SLOTS = projects.map((_, i) => i);
+SLOTS.splice(Math.min(2, N), 0, 'statement');
+$('.sec--work').style.setProperty('--len', SLOTS.length * 100);
 $('.js-card-total').textContent = pad(N);
 
+// the sites themselves, large: the desktop view with the phone view in front
+const host = (p) => (p.url || p.slug).replace(/^https?:\/\//, '').replace(/\/$/, '');
+$('.js-show').innerHTML = projects
+  .map(
+    (p, i) => `<figure class="shot" data-i="${i}"><div class="shot__wrap">
+  <div class="shot__site"><div class="shot__bar"><i></i><i></i><i></i><span>${host(p)}</span></div><img src="${BASE}projects/${p.slug}/${p.images[0]}" alt="" decoding="async" /></div>
+  <div class="shot__phone"><img src="${BASE}projects/${p.slug}/m.jpg" alt="" decoding="async" /></div>
+</div></figure>`,
+  )
+  .join('');
+const shots = $$('.shot');
+// the little tags sit in the hero's text box, so nothing covers the big words
+$('.hero__right').prepend($('.js-hero-meta'));
+$('.js-show').addEventListener('click', (e) => {
+  const f = e.target.closest('.shot.is-in');
+  if (f) openProject(+f.dataset.i);
+});
+
 /* ---------------------------------------------------------------------------
-   Smooth scroll + section progress
+   Sections + progress
    --------------------------------------------------------------------------- */
-const lenis = new Lenis({ lerp: reduced ? 1 : 0.1, wheelMultiplier: 0.9, smoothWheel: !reduced });
-lenis.stop();
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+const html = document.documentElement;
 const sections = $$('.sec').map((el) => ({ el, name: el.dataset.section, top: 0, len: 1 }));
-if (debug) {
-  window.__lenis = lenis;
-  window.__goto = (name, p) => {
-    const s = sections.find((x) => x.name === name);
-    lenis.scrollTo(s.top + s.len * p, { immediate: true });
-  };
-}
 function measure() {
   const vh = innerHeight;
   sections.forEach((s) => {
@@ -84,24 +62,14 @@ function measure() {
   });
 }
 measure();
-addEventListener('resize', () => {
-  measure();
-  computeStops?.();
-  update(lenis.scroll, 0);
-});
 
 let stage = null;
 let current = 'hero';
 let activeProject = 0;
-const progress = { hero: 0, pitch: 0, work: 0, sectors: 0, process: 0, contact: 0 };
+let slot = -1;
+const progress = { hero: 0, work: 0, sectors: 0, process: 0, contact: 0 };
 
-const fade = (p, a, b, edge = 0.05) => clamp((p - a) / edge) * clamp((b - p) / edge);
-function reveal(el, o, dist = 20) {
-  if (!el) return;
-  el.style.opacity = o.toFixed(3);
-  el.style.transform = o >= 0.999 ? '' : `translate3d(0, ${((1 - o) * dist).toFixed(1)}px, 0)`;
-  el.style.visibility = o < 0.01 ? 'hidden' : '';
-}
+const show = (els, on) => [].concat(els).forEach((el) => el && el.classList.toggle('is-hidden', !on));
 
 /* "Who for" and "process": the whole topic comes in at once (staggered) and stays. */
 const groupOn = { sectors: null, process: null };
@@ -115,112 +83,199 @@ function setGroup(key, root, on) {
   if (on) scramble(big, t(lang, key + 'Label').toUpperCase());
 }
 
-function update(scroll, velocity) {
+/* which slot of "work" is up: the old site flies out, the next one flies in */
+function setSlot(k) {
+  if (k === slot) return;
+  slot = k;
+  const at = SLOTS.indexOf.bind(SLOTS);
+  shots.forEach((el) => {
+    const s = at(+el.dataset.i);
+    el.classList.toggle('is-in', s === k);
+    el.classList.toggle('is-past', s < k);
+  });
+  const p = SLOTS[k];
+  if (typeof p === 'number' && p !== activeProject) setActive(p);
+}
+
+let targetY = 0;
+function update(scroll) {
   const mid = scroll + innerHeight * 0.5;
   for (const s of sections) {
     progress[s.name] = clamp((scroll - s.top) / s.len);
     if (mid >= s.top && mid < s.top + s.el.offsetHeight) current = s.name;
   }
   const is = (n) => current === n;
+  const work = sections.find((s) => s.name === 'work');
+  // while gliding, the slot follows where we are going, so the next site is already on its way
+  const ref = animating ? targetY : scroll;
+  const k = Math.round(clamp((ref - work.top) / work.len) * (SLOTS.length - 1));
+  setSlot(is('work') ? k : ref < work.top ? -1 : SLOTS.length);
+  const statement = is('work') && SLOTS[k] === 'statement';
 
-  $$('.sec--hero .js-reveal').forEach((el) => reveal(el, is('hero') ? 1 - clamp((progress.hero - 0.1) / 0.4) : 0, -20));
-
+  show($$('.sec--hero .js-reveal'), is('hero'));
+  show($$('.js-work-ui'), is('work') && !statement);
   setGroup('sectors', '.js-sectors', is('sectors'));
   setGroup('process', '.js-process', is('process'));
+  show($('.js-contact'), is('contact'));
+  show($('.js-footer'), is('contact'));
 
-  const inWork = is('work') ? fade(progress.work, 0.012, 0.988, 0.02) : 0;
-  $$('.js-work-ui').forEach((el) => reveal(el, inWork));
-
-  const cO = is('contact') ? clamp((progress.contact - 0.55) / 0.15) : 0;
-  reveal($('.js-contact'), cO);
-  reveal($('.js-footer'), is('contact') ? clamp((progress.contact - 0.6) / 0.2) : 0, 0);
-
-  stage?.setProgress({ ...progress, section: current, velocity });
+  stage?.setProgress({ ...progress, pitch: 0.5, section: statement ? 'pitch' : current, velocity: 0 });
+  statementOn = statement;
 }
-
-lenis.on('scroll', (l) => {
-  update(l.scroll, l.velocity);
-  armSettle(l.direction);
-});
+let statementOn = false;
 
 /* ---------------------------------------------------------------------------
-   Stops: however softly or hard you scroll, the page always comes to rest at the
-   next moment that matters (never halfway through a movement).
+   Steps: one wheel turn, one swipe or one key = exactly one step.
    --------------------------------------------------------------------------- */
-let stops = [];
+let steps = [0];
 function computeStops() {
   const at = (name, p) => {
     const s = sections.find((x) => x.name === name);
     return Math.round(s.top + s.len * p);
   };
-  stops = [
-    0,
-    at('pitch', 0.5),
-    ...projects.map((_, i) => at('work', (i + 0.72) / N)),
-    at('sectors', 0.5),
-    at('process', 0.5),
-    at('contact', 1),
-  ].sort((a, b) => a - b);
+  steps = [0, ...SLOTS.map((_, k) => at('work', k / (SLOTS.length - 1))), at('sectors', 0), at('process', 0), at('contact', 0)];
 }
-const snapOn = !debug || new URLSearchParams(location.search).has('snap');
-let gliding = false,
-  touching = false,
-  lastDir = 1,
-  settleT = 0;
-const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-/* every programmatic scroll goes through here, so the stops leave it alone */
-function glide(y, duration) {
-  gliding = true;
-  lenis.scrollTo(y, {
-    duration,
-    easing: easeIO,
-    onComplete: () => {
-      gliding = false;
-    },
-  });
+let idx = 0,
+  animating = false,
+  ready = false,
+  tween = 0;
+const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const nearest = (y) => steps.reduce((b, v, i) => (Math.abs(v - y) < Math.abs(steps[b] - y) ? i : b), 0);
+function go(i, dur) {
+  idx = clamp(Math.round(i), 0, steps.length - 1);
+  const from = scrollY;
+  const to = (targetY = steps[idx]);
+  cancelAnimationFrame(tween);
+  const d = reduced ? 0.01 : (dur ?? clamp(0.55 + (Math.abs(to - from) / innerHeight) * 0.25, 0.75, 1.5));
+  if (Math.abs(to - from) < 1) {
+    animating = false;
+    return update(scrollY);
+  }
+  animating = true;
+  const t0 = performance.now();
+  const stepT = (now) => {
+    const x = clamp((now - t0) / (d * 1000));
+    scrollTo(0, from + (to - from) * easeIO(x));
+    update(scrollY);
+    if (x < 1) tween = requestAnimationFrame(stepT);
+    else {
+      animating = false;
+      doneAt = performance.now();
+      update(scrollY);
+    }
+  };
+  tween = requestAnimationFrame(stepT);
 }
-function armSettle(dir) {
-  if (gliding || !snapOn) return;
-  if (dir) lastDir = dir;
-  clearTimeout(settleT);
-  settleT = setTimeout(settle, 150);
-}
-function settle() {
-  if (gliding || touching || lenis.isStopped) return;
-  const y = lenis.scroll;
-  if (stops.some((v) => Math.abs(v - y) < 3)) return;
-  const ahead = lastDir > 0 ? stops.find((v) => v > y) : [...stops].reverse().find((v) => v < y);
-  const target = ahead ?? stops.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
-  const dist = Math.abs(target - y);
-  glide(target, reduced ? 0.01 : clamp(dist / 1300, 0.55, 1.5));
-}
-// the user takes over again the moment they touch the wheel or the screen
-addEventListener('wheel', () => (gliding = false), { passive: true });
-addEventListener('touchstart', () => ((gliding = false), (touching = true), clearTimeout(settleT)), { passive: true });
-addEventListener('touchend', () => ((touching = false), armSettle(0)), { passive: true });
-addEventListener('keydown', (e) => ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'].includes(e.key) && (gliding = false));
+const blocked = () => overlays.some((o) => o.el.classList.contains('is-open'));
+
+let doneAt = 0,
+  lastWheel = 0,
+  lastMag = 0;
+addEventListener(
+  'wheel',
+  (e) => {
+    if (blocked() || e.ctrlKey) return;
+    e.preventDefault();
+    const now = performance.now();
+    const gap = now - lastWheel;
+    const mag = Math.abs(e.deltaY);
+    lastWheel = now;
+    // a new gesture, not the tail of the last one (trackpads keep sending for a while)
+    const fresh = gap > 180 || mag > lastMag * 2.2 + 4;
+    lastMag = mag;
+    // a short pause after each step swallows what is left of the swing
+    if (!ready || animating || now - doneAt < 380 || !fresh || mag < 2) return;
+    go(idx + Math.sign(e.deltaY));
+  },
+  { passive: false },
+);
+let ty = null,
+  tx = 0;
+addEventListener(
+  'touchstart',
+  (e) => {
+    if (blocked()) return;
+    ty = e.touches[0].clientY;
+    tx = e.touches[0].clientX;
+  },
+  { passive: true },
+);
+addEventListener(
+  'touchmove',
+  (e) => {
+    if (ty !== null && !blocked()) e.preventDefault();
+  },
+  { passive: false },
+);
+addEventListener(
+  'touchend',
+  (e) => {
+    if (ty === null) return;
+    const dy = ty - e.changedTouches[0].clientY;
+    const dx = tx - e.changedTouches[0].clientX;
+    ty = null;
+    if (ready && !animating && Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx)) go(idx + Math.sign(dy));
+  },
+  { passive: true },
+);
+addEventListener('keydown', (e) => {
+  if (!ready || blocked() || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  let d = 0;
+  if (e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) d = 1;
+  else if (e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)) d = -1;
+  else if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault();
+    return go(e.key === 'Home' ? 0 : steps.length - 1);
+  }
+  if (!d || (e.key === ' ' && e.target.tagName === 'BUTTON')) return;
+  e.preventDefault();
+  if (!animating) go(idx + d);
+});
+// scrollbar, find-in-page & co.: let it happen, then settle on the nearest step
+let settleT = 0;
+addEventListener(
+  'scroll',
+  () => {
+    if (animating) return;
+    update(scrollY);
+    clearTimeout(settleT);
+    settleT = setTimeout(() => !animating && ready && !blocked() && go(nearest(scrollY)), 180);
+  },
+  { passive: true },
+);
+addEventListener('resize', () => {
+  measure();
+  computeStops();
+  if (!animating) scrollTo(0, (targetY = steps[idx]));
+  update(scrollY);
+});
+if (debug) window.__goto = (i) => go(i, 0.01);
+
 const pitchLine = $('.js-statement-text');
-function raf(time) {
-  lenis.raf(time);
+function raf() {
   // the sentence appears once the swarm has written the words (or right away without WebGL)
-  const on = current === 'pitch' && (stage ? stage.formed : progress.pitch > 0.1 && progress.pitch < 0.9);
+  const on = statementOn && (stage ? stage.formed : true);
   if (pitchLine.classList.contains('is-active') !== on) pitchLine.classList.toggle('is-active', on);
   requestAnimationFrame(raf);
 }
 requestAnimationFrame(raf);
 
-/* anchors: land inside each section where its content is up */
-const LAND = { hero: 0, work: 0.72 / N, sectors: 0.5, process: 0.5, contact: 1 };
+/* anchors: straight to the step of that section */
+const stepOf = (name) => {
+  const s = sections.find((x) => x.name === name);
+  return Math.max(0, steps.findIndex((v) => v >= s.top - 1));
+};
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]');
   if (!a) return;
   e.preventDefault();
   closeMenu();
-  const el = $(a.getAttribute('href'));
-  const s = sections.find((x) => x.el === el) || sections[0];
-  glide(a.getAttribute('href') === '#top' ? 0 : s.top + s.len * (LAND[s.name] ?? 0.2), 2.2);
+  const h = a.getAttribute('href');
+  const el = h === '#top' ? null : $(h);
+  const s = el && sections.find((x) => x.el === el);
+  go(s ? stepOf(s.name) : 0);
 });
-$('.js-back').addEventListener('click', () => glide(0, 2.6));
+$('.js-back').addEventListener('click', () => go(0));
 
 /* ---------------------------------------------------------------------------
    Work card + list
@@ -233,7 +288,6 @@ function setActive(i) {
   $('.js-card-title').textContent = p.title;
   $('.js-card-kind').textContent = `${p.kind?.[lang] ?? ''} — ${p.year}`;
   $('.js-card-info').textContent = p.info[lang] ?? p.info.de;
-  if (!stage) $('.js-card-thumb').src = imageUrls(i)[0];
   const card = $('.js-work-card');
   card.classList.remove('is-switching');
   void card.offsetWidth;
@@ -243,10 +297,7 @@ setActive(0);
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.js-work-list button');
-  if (!b) return;
-  const s = sections.find((x) => x.name === 'work');
-  // land where this project's poster is held out
-  glide(s.top + s.len * ((+b.dataset.index + 0.72) / N), 1.8);
+  if (b) go(1 + SLOTS.indexOf(+b.dataset.index));
 });
 $('.js-card-open').addEventListener('click', () => openProject(activeProject));
 
@@ -264,7 +315,7 @@ function makeOverlay(el, focus) {
       lastFocus = document.activeElement;
       el.classList.add('is-open');
       el.setAttribute('aria-hidden', 'false');
-      lenis.stop();
+      html.classList.add('is-locked');
       stage?.glitch(0.7);
       setTimeout(() => $(focus, el)?.focus?.(), 60);
     },
@@ -273,7 +324,7 @@ function makeOverlay(el, focus) {
       el.classList.remove('is-open');
       el.setAttribute('aria-hidden', 'true');
       if (!silent) {
-        lenis.start();
+        html.classList.remove('is-locked');
         lastFocus?.focus?.();
       }
     },
@@ -438,10 +489,9 @@ $('.js-lang').addEventListener('click', (e) => {
   Object.keys(groupOn).forEach((k) => (groupOn[k] = null));
   tick();
   showStep(step, false);
-  stage?.setContactSheet(contactSheet());
   stage?.setStatement(copy[lang].statement.words);
   stage?.glitch(1);
-  update(lenis.scroll, 0);
+  update(scrollY);
 });
 
 /* ---------------------------------------------------------------------------
@@ -507,9 +557,8 @@ async function boot() {
         canvas: $('#gl'),
         projects,
         base: BASE,
-        // the card he holds is almost square: the tall picture of each site fits it best
-        sheets: projects.map((p) => `${BASE}projects/${p.slug}/m.jpg`),
-        contactSheet: contactSheet(),
+        sheets: [],
+        contactSheet: document.createElement('canvas'),
         words: site.wallWords,
         statement: copy[lang].statement.words,
         mobile,
@@ -517,7 +566,6 @@ async function boot() {
         instant: debug, // ?debug: skip the print-in so screenshots are deterministic
         onProgress: (p) => preloader.set(0.2 + p * 0.78),
       });
-      stage.onActive = (i) => setActive(i);
       stage.start();
       if (debug) window.__stage = stage;
     } catch (err) {
@@ -528,10 +576,11 @@ async function boot() {
   }
   measure();
   computeStops();
-  update(0, 0);
+  scrollTo(0, 0);
+  update(0);
   await preloader.done(reduced ? 300 : 1400);
   stage?.boot();
-  lenis.start();
+  ready = true;
   scramble($('.js-hero-title'), null, 1100);
   $$('.sec--hero .js-reveal').forEach((el, i) => {
     el.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], {

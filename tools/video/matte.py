@@ -6,7 +6,7 @@ from rembg import new_session, remove
 
 R = '/tmp/claude-0/s/710641090683/scratchpad/vid/'
 s = new_session('birefnet-general-lite')
-for clip in ['idle', 'catch', 'side', 'flip', 'walk', 'spin']:
+for clip in ['idle']:
     src = R + 'raw/' + clip + '/'
     dst = R + 'matte/' + clip + '/'
     os.makedirs(dst, exist_ok=True)

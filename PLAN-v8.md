@@ -1,7 +1,8 @@
-# Plan Version 8: Neues Konzept (noch NICHT umgesetzt)
+# Plan Version 8: Neues Konzept (umgesetzt)
 
 Stand: Feedback des Users zu Version 7 (Video-Avatar mit Karte in der Hand).
-**Nächste Sitzung: zuerst diese Datei lesen, dann loslegen. Nichts neu analysieren.**
+Umgesetzt: Hero-Schleife ohne Karte, einfliegende Websites, ein Schritt pro Geste, Satz zwischen Projekt 2 und 3, Kontakt groß und mittig.
+Offen: ein neuer kurzer Clip (links/rechts schauen, lächeln) würde den Hero noch lebendiger machen.
 
 ## Feedback zu Version 7 (vom User)
 - Die Projektion auf die Karte in der Hand ist zu schwach und unscharf, flackert weg und wieder da

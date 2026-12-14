@@ -7,14 +7,14 @@ from PIL import Image
 R = '/tmp/claude-0/s/710641090683/scratchpad/vid/'
 OUT = '/home/user/Portfolio-/public/clips/'
 SIZES = {'d': (432, 768), 'm': (288, 512)}
-Q = json.load(open(R + 'quads.json'))
+Q = json.load(open(R + 'quads.json')) if os.path.exists(R + 'quads.json') else {}
 
 # frames where the card box is wrong (checked by eye on the review sheets)
 DROP = {'side': [31, 32]}
 
 
 def valid_quads(clip):
-    qs = list(Q[clip])
+    qs = [None] * 1000  # version 8: nothing in his hands, no card to track
     for i in DROP.get(clip, []):
         qs[i] = None
     n = len(qs)
@@ -71,7 +71,7 @@ def frame(clip, i, q):
 
 # which source frames each clip uses (spin: the long balance is shortened)
 SEQ = {
-    'idle': [range(0, 30)],
+    'idle': [range(30, 60)],
     'spin': [range(12, 63), range(108, 137)],
     'side': [range(0, 50)],
     'catch': [range(6, 66)],

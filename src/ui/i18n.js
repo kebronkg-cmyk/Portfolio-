@@ -75,6 +75,9 @@ export function applyLang(lang) {
   fill('.js-process', items(() => c.processLabel, c.process, (s) => s.text, c.express));
 
   $('.js-contact-title').textContent = c.contactTitle.join(' ');
+  $('.js-contact-label').textContent = c.contactLabel;
+  $('.js-contact-big').innerHTML = c.contactTitle.map((l) => `<span>${l}</span>`).join('');
+  $('.js-contact-sub').textContent = c.contactSub;
 
   const targets = ['#top', '#work', '#sectors', '#process', '#contact'];
   $('.js-menu-nav').innerHTML = c.nav

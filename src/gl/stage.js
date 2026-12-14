@@ -214,35 +214,15 @@ export async function createStage({ canvas, base, projects, sheets, contactSheet
     sheetFade: 1,
     // smoothed camera parameters
     phi: 0,
-    dist: mobile ? 5.4 : 4.7,
+    dist: mobile ? 5.0 : 3.9,
     pan: 0,
     look: -0.5,
     dim: 1,
     wordsOn: 1,
   };
 
-  /* which project is up in the work section, and how far into it */
-  function workSlot() {
-    const u = clamp(state.work, 0, 0.9999) * N;
-    const i = Math.floor(u);
-    return { i, c: u - i };
-  }
-
   /* where the film should be for this moment of the page */
   function filmTarget() {
-    const s = state;
-    if (s.section === 'work') {
-      const { i, c } = workSlot();
-      const clip = clipOf[i];
-      const dur = footage.clips[clip]?.dur ?? 1;
-      const hold = HOLD[clip] ?? dur * 0.6;
-      const t = c < 0.5 ? ease(ramp(c, 0.03, 0.5)) * hold : hold + ramp(c, 0.5, 0.95) * (dur - hold);
-      return { clip, t, sheet: i };
-    }
-    if (s.section === 'contact') {
-      const dur = footage.clips.walk?.dur ?? 1;
-      return { clip: 'walk', t: ease(ramp(s.contact, 0.04, 0.62)) * dur, sheet: CONTACT };
-    }
     return { clip: 'idle', loop: true, sheet: -1 };
   }
 
@@ -253,23 +233,21 @@ export async function createStage({ canvas, base, projects, sheets, contactSheet
     const g = { phi: 0, dist: wide ? 4.6 : 5.6, pan: 0, look: wide ? -0.45 : -0.75, dim: 1, words: 0 };
     switch (s.section) {
       case 'hero':
+        // he is the opening picture: close and large
         g.words = 1;
-        g.phi = (s.hero - 0.5) * 0.08;
+        g.dist = wide ? 3.9 : 5.0;
+        g.look = wide ? -0.5 : -0.8;
         break;
       case 'pitch':
         g.phi = lerp(-0.08, 0.08, s.pitch);
         g.dist = wide ? 5.3 : 6.2;
-        g.dim = lerp(1, 0.22, ramp(s.pitch, 0.03, 0.14)) + ramp(s.pitch, 0.88, 1) * 0.78;
-        g.words = 1 - ramp(s.pitch, 0.0, 0.08);
+        g.dim = 0.16;
         break;
-      case 'work': {
-        const { c } = workSlot();
-        const show = ease(ramp(c, 0.32, 0.55)) * (1 - ease(ramp(c, 0.95, 1)));
-        g.dist = lerp(wide ? 4.8 : 5.7, wide ? 4.05 : 4.6, show);
-        g.look = lerp(wide ? -0.45 : -0.7, wide ? -0.65 : -0.95, show);
-        g.pan = wide ? lerp(-0.45, -0.6, show) : 0;
+      case 'work':
+        // the sites are shown up front; he steps back into the dark
+        g.dist = wide ? 4.9 : 5.8;
+        g.dim = 0.16;
         break;
-      }
       case 'sectors':
       case 'process':
         g.pan = wide ? -1.35 : 0;
@@ -277,8 +255,9 @@ export async function createStage({ canvas, base, projects, sheets, contactSheet
         g.dim = wide ? 0.55 : 0.22;
         break;
       default:
-        g.dist = wide ? 4.9 : 5.8;
+        g.dist = wide ? 4.6 : 5.6;
         g.look = wide ? -0.5 : -0.8;
+        g.dim = 0.4;
     }
     return g;
   }
@@ -377,13 +356,6 @@ export async function createStage({ canvas, base, projects, sheets, contactSheet
     cu.uCardAspect.value = footage.cardAspect || 1;
     const presenting = footage.cardOn * state.sheetFade;
     api.presenting = presenting;
-    if (state.section === 'work') {
-      const { i } = workSlot();
-      if (i !== state.active) {
-        state.active = i;
-        api.onActive?.(i);
-      }
-    }
 
     // ---- camera + world
     const g = cameraGoal();
@@ -398,8 +370,17 @@ export async function createStage({ canvas, base, projects, sheets, contactSheet
     setCamera();
 
     const wide = cam.aspect > 1.05;
-    // desktop: three lines across the wall; phones: the same block, stretched tall, filling the screen
-    cu.uWordsRect.value = wide ? [-6.2, -3.1, 12.4, 6.2] : [-2.7, 1.15, 5.4, 2.7];
+    // the three words fill the wall from just under the header: as large as the screen allows
+    {
+      const D = state.dist - WALL_Z;
+      const hh = D * cam.tan;
+      const hw = hh * cam.aspect;
+      const top = state.look + hh * (wide ? 0.84 : 0.86);
+      let w = hw * 2 * 0.95;
+      if (wide) w = Math.min(w, hh * 2 * 0.86 * 2);
+      const h = w / 2;
+      cu.uWordsRect.value = [state.pan - w / 2, top - h, w, h];
+    }
     cu.uWordsOn.value = state.wordsOn;
     cu.uGlow.value = state.glow;
     cu.uFigDim.value = state.dim;
@@ -411,7 +392,7 @@ export async function createStage({ canvas, base, projects, sheets, contactSheet
 
     // ---- the one sentence: it assembles by itself once you are there (and lets go when you leave)
     const here = state.section === 'pitch' && state.pitch > 0.08 && state.pitch < 0.86;
-    state.form = clamp(state.form + (here ? dt / (reducedMotion ? 0.3 : 2.4) : -dt / 0.7));
+    state.form = clamp(state.form + (here ? dt / (reducedMotion ? 0.3 : 1.3) : -dt / 0.5));
     const z = 1.4;
     const vw = 2 * ((wide ? 5.3 : 6.2) - z) * cam.tan * cam.aspect;
     const pu = particles.uniforms;

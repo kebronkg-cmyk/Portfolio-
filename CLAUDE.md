@@ -17,8 +17,8 @@
   Magenta/Rosa ist raus („sehr hässlich“). Kein Marmor, keine Verläufe. Wand-Hintergrund bleibt.
 - Animationen zurückhaltend und seriös. Inhalte eines Themas kommen **zusammen** rein und bleiben
   („Für wen“ und „Ablauf“ je ein Bildschirm), nicht jedes Element einzeln. Kein Extra-Scroll nach dem Hero.
-- Avatar = **sein Video** (IMG_2049.mp4), aber nur als ruhiges Startbild: Schleife 0:42–0:44
-  (steht, kleine echte Kopfbewegungen), ausgeschnitten mit `tools/video/`, abgelegt in `public/clips/<d|m>/idle/`.
+- Avatar = **sein Video** (IMG_2049.mp4), aber nur als ruhiges Startbild: Schleife 0:00–0:02 (neutral, schaut in die Kamera)
+  ausgeschnitten mit `tools/video/`, abgelegt in `public/clips/<d|m>/idle/`.
   **Keine Karte in der Hand mehr.** Die Projekte fliegen als große Website-Ansicht (Desktop + Handy) ein (`.show` / `.shot`).
 - Scrollen: eine Geste (Rad, Wischen, Taste) = genau ein Schritt. Reihenfolge: Hero → Projekt 1 → 2 → Satz →
   3 → 4 → Für wen → Ablauf → Kontakt (`SLOTS`/`steps`/`go()` in `main.js`).

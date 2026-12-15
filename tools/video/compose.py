@@ -71,7 +71,7 @@ def frame(clip, i, q):
 
 # which source frames each clip uses (spin: the long balance is shortened)
 SEQ = {
-    'idle': [range(30, 60)],
+    'idle': [range(0, 36)],
     'spin': [range(12, 63), range(108, 137)],
     'side': [range(0, 50)],
     'catch': [range(6, 66)],

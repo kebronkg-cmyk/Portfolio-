@@ -8,5 +8,5 @@ clip() { # name start end
   ffmpeg -v error -ss $2 -to $3 -i $V -vf "fps=15" -start_number 0 $O/$1/%03d.png -y
   echo "$1 $(ls $O/$1 | wc -l)"
 }
-# version 8: only the calm hero loop (stands, small natural head movements)
-clip idle 40.0 44.0
+# version 8: neutral hero loop, looking into the camera
+clip idle 0.0 2.4
